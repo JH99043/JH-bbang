@@ -1,0 +1,3373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2b2a33">
+<title>도장기능사 조색 · 합판 공정</title>
+<style>
+  :root{
+    --paper:#f3eee5;
+    --card:#fffdf9;
+    --ink:#25221d;
+    --ink-soft:#6b6459;
+    --line:#e2dbcd;
+    --accent:#3d5a8a;
+    --accent-soft:#e8eef8;
+    --ok:#2f7a4d;
+    --warn:#a06a12;
+    --bad:#a63a2e;
+    --white:#f9faf9;
+    --red:#ff596b;
+    --yellow:#fcf200;
+    --blue:#0084b6;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  button,input[type=range]{touch-action:manipulation}
+  button{-webkit-user-select:none;user-select:none}
+  html,body{margin:0;padding:0;overflow-x:hidden}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    font-size:16px;line-height:1.5;
+    -webkit-text-size-adjust:100%;
+    padding-bottom:env(safe-area-inset-bottom);
+    word-break:keep-all;
+  }
+  .app{max-width:640px;margin:0 auto;padding:0 14px 40px}
+  header{padding:18px 4px 10px}
+  h1{font-size:19px;margin:0;letter-spacing:-.02em}
+  header p{margin:4px 0 0;font-size:12.5px;color:var(--ink-soft)}
+  nav.tabs{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;position:sticky;top:0;z-index:20;
+    background:var(--paper);padding:8px 0 10px;margin:0 0 6px;
+  }
+  nav.tabs button{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink-soft);
+    padding:7px 1px;border-radius:12px;font-size:11.5px;font-weight:600;font-family:inherit;
+    cursor:pointer;min-height:52px;transition:.15s;letter-spacing:-.03em;line-height:1.15;
+  }
+  nav.tabs button em{font-style:normal;font-size:15px;line-height:1}
+  nav.tabs button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  section[hidden]{display:none}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .bar{display:flex;align-items:center;gap:8px;margin:0 0 10px;flex-wrap:wrap}
+  .pill{
+    font-size:12.5px;color:var(--ink-soft);background:var(--card);
+    border:1px solid var(--line);border-radius:999px;padding:6px 11px;
+  }
+  .pill b{color:var(--ink);font-size:13.5px}
+  .spacer{flex:1}
+  button.mini{
+    font-family:inherit;font-size:12.5px;padding:8px 11px;border-radius:999px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink-soft);cursor:pointer;min-height:38px;
+  }
+  button.mini:active{background:#efe9dc}
+  h2#qname{font-size:19px;margin:0 0 2px;letter-spacing:-.02em}
+  .qtype{font-size:12px;color:var(--accent);font-weight:700;letter-spacing:.02em}
+  #qprompt{margin:8px 0 0;font-size:13.5px;color:var(--ink-soft);line-height:1.55}
+
+  /* comparison */
+  .compare{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 8px;
+    background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:10px;
+    transition:gap .18s,padding .18s;
+  }
+  .compare.joined{gap:0;padding:10px 0;border-radius:14px;overflow:hidden}
+  .compare.joined .swatch{border-radius:0}
+  .swatch-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .swatch{
+    height:116px;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.09);
+    position:relative;overflow:hidden;
+  }
+  .swatch::after{content:"";position:absolute;inset:0;border-radius:inherit;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  .cap{font-size:11.5px;color:var(--ink-soft);text-align:center;letter-spacing:.02em}
+  .compare.joined .cap{display:none}
+  .compare-tools{display:flex;align-items:center;gap:10px;margin:0 2px 14px}
+  .chipbtn{
+    font-family:inherit;font-size:12.5px;padding:8px 12px;border-radius:999px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink-soft);cursor:pointer;min-height:38px;
+  }
+  .chipbtn.on{background:var(--accent-soft);border-color:#b9c9e4;color:var(--accent);font-weight:700}
+  .dE{font-size:12.5px;color:var(--ink-soft);margin-left:auto;font-variant-numeric:tabular-nums}
+
+  /* score */
+  .score{
+    display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;
+    background:var(--card);border:1px solid var(--line);margin-bottom:12px;
+  }
+  .score-num{font-size:34px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+  .score-num span{font-size:17px;font-weight:700;margin-left:1px}
+  .verdict{font-size:13px;font-weight:700;line-height:1.35}
+  .verdict small{display:block;font-weight:500;font-size:11.5px;color:var(--ink-soft);margin-top:2px}
+  .v-ok{color:var(--ok)} .v-warn{color:var(--warn)} .v-bad{color:var(--bad)}
+
+  /* mixer */
+  .mixer{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px 12px;margin-bottom:9px}
+  .mhead{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .dot{width:15px;height:15px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.16);flex:none}
+  .mname{font-size:14px;font-weight:700}
+  .mval{margin-left:auto;font-size:12.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums}
+  .mval b{font-size:16px;color:var(--ink);font-weight:800}
+  .mrow{display:flex;align-items:center;gap:6px}
+  .step{
+    width:46px;height:44px;flex:none;border-radius:11px;border:1px solid var(--line);
+    background:#fbf8f2;color:var(--ink);font-size:14px;font-weight:700;font-family:inherit;
+    cursor:pointer;font-variant-numeric:tabular-nums;
+  }
+  .step:active{background:var(--accent-soft);border-color:#b9c9e4}
+  .step.wide{width:52px;font-size:13px}
+  .mrow input[type=range]{
+    flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:30px;background:transparent;margin:0;
+  }
+  .mrow input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:#eae3d6}
+  .mrow input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;
+    border:2px solid var(--accent);margin-top:-9px;box-shadow:0 1px 4px rgba(0,0,0,.18)
+  }
+  .mrow input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:#eae3d6}
+  .mrow input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+  .pct{display:flex;align-items:center;gap:8px;margin-top:7px}
+  .pbar{flex:1;height:6px;border-radius:99px;background:#efe9dd;overflow:hidden}
+  .pbar i{display:block;height:100%;border-radius:99px;background:var(--accent);opacity:.55;transition:width .12s}
+  .pct span{font-size:11.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;min-width:52px;text-align:right}
+
+  .unitnote{font-size:11.5px;color:var(--ink-soft);margin:0 2px 9px;line-height:1.5}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
+  .actions button{
+    font-family:inherit;font-size:14px;font-weight:700;padding:14px 8px;border-radius:13px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:50px;
+  }
+  .actions button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .actions button.primary:active{filter:brightness(.94)}
+  .actions button:active{background:#f0ebe1}
+  .actions button.primary:active{background:#334c76}
+
+  .hintbox{margin-top:12px;background:#fffdf7;border:1px dashed #d8cdb6;border-radius:14px;padding:13px 14px;font-size:13.5px;line-height:1.6}
+  .hintbox h3{margin:0 0 7px;font-size:13px;color:var(--accent);letter-spacing:.01em}
+  .hintbox ul{margin:6px 0 0;padding-left:18px}
+  .hintbox li{margin:3px 0}
+  .hintbox .ans{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:9px}
+  .hintbox .ans div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 4px;text-align:center;font-size:12px}
+  .hintbox .ans b{display:block;font-size:16px;margin-top:1px;font-variant-numeric:tabular-nums}
+  .hintbox .ans .albl{color:var(--ink-soft);font-size:11px}
+  .hintbox .ans .apct{display:block;font-size:10.5px;color:var(--ink-soft);margin-top:1px}
+  .hintbox .ans .mk{display:block;font-style:normal;font-size:10.5px;color:var(--bad);margin-top:1px;font-weight:700}
+  .hintbox .ans .mk.ok{color:var(--ok)}
+  .hintbox .muted{color:var(--ink-soft);font-size:12.5px;margin-top:9px}
+
+  .navrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .navrow button{
+    font-family:inherit;font-size:14px;font-weight:700;padding:13px;border-radius:13px;
+    border:1px solid var(--line);background:var(--card);cursor:pointer;color:var(--ink);min-height:48px;
+  }
+  .navrow button:disabled{opacity:.35}
+
+  .donebar{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 12px}
+  .donebar i{
+    width:24px;height:24px;border-radius:7px;border:1px solid var(--line);background:var(--card);
+    font-size:10.5px;font-style:normal;color:var(--ink-soft);display:flex;align-items:center;justify-content:center;
+    font-variant-numeric:tabular-nums;
+  }
+  .donebar i.cur{border-color:var(--accent);color:var(--accent);font-weight:800}
+  .donebar i.done{background:#e8f2ea;border-color:#b9d8c4;color:var(--ok);font-weight:800}
+
+  /* free mode */
+  #freeBig{height:170px;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.09);background:#fff;margin-bottom:10px}
+  .readout{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+  .readout div{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:9px 10px}
+  .readout span{display:block;font-size:11px;color:var(--ink-soft)}
+  .readout b{font-size:13.5px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+  /* tips */
+  .tips h2{font-size:16px;margin:18px 0 8px}
+  .tips h2:first-child{margin-top:2px}
+  .tips ul{padding-left:19px;margin:0}
+  .tips li{margin:6px 0;font-size:14px;line-height:1.6}
+  .tips p{font-size:14px;line-height:1.65;margin:0}
+  .tips table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0 4px}
+  .tips th,.tips td{border:1px solid var(--line);padding:6px 5px;text-align:center;vertical-align:middle}
+  .tips th{background:#f7f3ea;font-weight:700;color:var(--ink-soft)}
+  .tips td.l{text-align:left}
+  .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px;margin-top:8px}
+  .swatches div{border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#fff}
+  .swatches i{display:block;height:52px}
+  .swatches span{display:block;font-size:10.5px;color:var(--ink-soft);text-align:center;padding:4px 2px;font-style:normal}
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);
+    background:#25221d;color:#fff;font-size:13.5px;padding:11px 16px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:.22s;z-index:60;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  footer{margin-top:26px;font-size:11px;color:#9a9285;line-height:1.6;text-align:center}
+
+  /* ---------- 합판 시뮬 ---------- */
+  .simsheet{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:11px}
+  .ssrow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .ssrow strong{font-size:13.5px}
+  .sspills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .sspills span{font-size:12px;color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:#fff}
+  .sspills b{color:var(--ink)}
+  .sscolors{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .ssc{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+  .ssc i{display:block;height:34px}
+  .ssc em{display:block;font-style:normal;font-size:10.5px;color:var(--ink-soft);text-align:center;padding:3px 2px}
+  .ssnote{font-size:11px;color:var(--ink-soft);margin:8px 2px 0;line-height:1.5}
+  details.dimwrap{margin-top:8px}
+  details.dimwrap summary{font-size:12px;color:var(--accent);cursor:pointer;font-weight:700;min-height:32px;display:flex;align-items:center}
+  .dimtab{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px}
+  .dimtab th,.dimtab td{border:1px solid var(--line);padding:5px 3px;text-align:center;font-variant-numeric:tabular-nums}
+  .dimtab th{background:#f7f3ea;color:var(--ink-soft);font-weight:700}
+  .ssfig{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .ssfig b{font-size:12px;color:var(--ink-soft);font-weight:700}
+  .ssfig svg{width:112px;height:112px;background:#fffdf8;border:1px solid var(--line);border-radius:10px;flex:0 0 auto}
+  .dimtab tr.on td{background:#eef3fb;font-weight:700}
+
+  .board{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 8px 6px;margin-bottom:10px}
+  .board svg{display:block;width:100%;height:auto;border-radius:10px;max-width:430px;margin:0 auto}
+  .simchips{display:flex;gap:5px;margin:0 0 11px}
+  .simchips div{
+    flex:1;border:1px solid var(--line);border-radius:10px;background:var(--card);
+    padding:5px 2px;text-align:center;font-size:10.5px;color:var(--ink-soft);line-height:1.25;
+  }
+  .simchips div b{display:block;height:5px;border-radius:99px;background:#e8e1d3;margin-bottom:4px}
+  .simchips div.on{background:#f2f8f3;border-color:#b9d8c4;color:#20563a;font-weight:700}
+  .simchips div.on b{background:#5f9e77}
+  .boardcap{font-size:10.5px;color:var(--ink-soft);text-align:center;margin:6px 0 0;line-height:1.45}
+
+  .stepcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px}
+  .phase{display:inline-block;font-size:11px;font-weight:800;color:#fff;background:var(--accent);border-radius:999px;padding:3px 9px;letter-spacing:.02em}
+  .phase.t2{background:#7a5c2e}.phase.t3{background:#2f7a4d}.phase.t4{background:#5c3f7a}.phase.t5{background:#a06a12}.phase.t6{background:#444}
+  .stepcard h3{margin:8px 0 3px;font-size:16.5px;letter-spacing:-.02em}
+  .stepcard p{margin:0;font-size:13px;color:var(--ink-soft);line-height:1.55}
+  .choices{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+  .choice{
+    font-family:inherit;font-size:13.5px;line-height:1.45;text-align:left;
+    padding:13px 14px;border-radius:13px;border:1px solid var(--line);background:var(--card);
+    color:var(--ink);cursor:pointer;min-height:52px;overflow-wrap:anywhere;
+  }
+  .choice:active{background:#f5f0e6}
+  .choice.good{background:#e9f4ec;border-color:#8fc4a2;color:#1c5533;font-weight:700}
+  .choice.bad{background:#fbebe8;border-color:#e0aaa1;color:#8a2c20}
+  .choice:disabled{cursor:default;opacity:.85}
+  .fb{border-radius:13px;padding:12px 13px;font-size:13px;line-height:1.55;margin-bottom:10px}
+  .fb.ok{background:#eef7f0;border:1px solid #b9d8c4;color:#20563a}
+  .fb.no{background:#fdf0ed;border:1px solid #e6b8ae;color:#7f2c1f}
+  .fb b{display:block;margin-bottom:4px;font-size:12.5px}
+  .fb .hl{font-style:normal;font-weight:800}
+  .fb .tag{display:inline-block;font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 7px;margin-bottom:5px;background:#a63a2e;color:#fff}
+  .fb .tag.warn{background:#a06a12}
+  .prog{height:8px;border-radius:99px;background:#e8e1d3;overflow:hidden;margin:2px 0 14px}
+  .prog i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .3s}
+  .nextrow{display:grid;grid-template-columns:1fr;gap:8px;margin-top:2px}
+  .nextrow button{
+    font-family:inherit;font-size:14px;font-weight:800;padding:14px;border-radius:13px;min-height:50px;
+    border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer;
+  }
+  .donecard{background:linear-gradient(180deg,#f4faf5,#eef7f0);border:1px solid #b9d8c4;border-radius:16px;padding:16px;text-align:center}
+  .donecard h3{margin:0 0 6px;font-size:18px;color:#20563a}
+  .donecard p{margin:0 0 10px;font-size:13px;color:#33694a;line-height:1.55}
+  .donecard .big{font-size:40px;font-weight:800;color:#20563a;line-height:1;font-variant-numeric:tabular-nums}
+
+  /* ---------- 퀴즈 ---------- */
+  .qcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:11px}
+  .qcard .qn{font-size:11.5px;font-weight:800;color:var(--accent);letter-spacing:.03em}
+  .qcard h3{margin:7px 0 0;font-size:15.5px;line-height:1.5;letter-spacing:-.01em}
+  .qopts{display:flex;flex-direction:column;gap:8px;margin-bottom:11px}
+  .qopts button{
+    font-family:inherit;font-size:13.5px;line-height:1.45;text-align:left;padding:13px 14px;border-radius:13px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:50px;overflow-wrap:anywhere;
+  }
+  .qopts button:active{background:#f5f0e6}
+  .qopts button.good{background:#e9f4ec;border-color:#8fc4a2;color:#1c5533;font-weight:700}
+  .qopts button.bad{background:#fbebe8;border-color:#e0aaa1;color:#8a2c20}
+  .qopts button:disabled{opacity:.9}
+  .quizend{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+  .quizend .big{font-size:42px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .quizend p{font-size:13px;color:var(--ink-soft);margin:6px 0 12px;line-height:1.5}
+  .wlist{text-align:left;margin:10px 0 0;font-size:12.5px;line-height:1.55}
+  .wlist li{margin:7px 0}
+  .wlist b{color:var(--bad)}
+
+  /* ---------- 컴팩트 시험지 ---------- */
+  .sheetbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:7px 11px;margin:0 0 9px}
+  .sheetbox > summary{list-style:none;display:flex;align-items:center;gap:5px;flex-wrap:wrap;cursor:pointer;min-height:28px}
+  .sheetbox > summary::-webkit-details-marker{display:none}
+  .sheetbox > summary strong{font-size:12.5px}
+  .sheetbox[open] > summary{margin-bottom:8px}
+  .ssdots{display:flex;gap:4px;margin-left:auto}
+  .ssdots i{display:block;width:15px;height:15px;border-radius:5px;border:1px solid #00000014}
+  .simsheet.compact{padding:9px 10px;margin-bottom:9px}
+  .simsheet.compact .ssrow{gap:5px;flex-wrap:wrap;margin-bottom:6px}
+  .simsheet.compact .ssrow strong{font-size:12.5px}
+  .simsheet.compact .sscolors{gap:5px}
+  .simsheet.compact .sscolors .ssc i{height:24px}
+  .ssmini{font-size:10.5px;color:var(--ink-soft);background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 7px}
+  .ssmini b{color:var(--ink)}
+  .simsheet.compact .dimwrap{margin-top:2px}
+  .simsheet.compact details.dimwrap summary{font-size:11px;min-height:26px}
+
+  /* ---------- 모드 전환 ---------- */
+  .modesw{display:flex;gap:5px;background:#ece5d8;border:1px solid var(--line);border-radius:14px;padding:4px;margin:0 0 10px}
+  .modesw button{
+    flex:1;font-family:inherit;font-size:12.5px;font-weight:800;border:0;background:transparent;color:var(--ink-soft);
+    padding:10px 3px;border-radius:11px;min-height:44px;cursor:pointer;letter-spacing:-.02em;
+  }
+  .modesw button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #00000014}
+
+  /* ---------- 체험 모드 ---------- */
+  .touchboard{max-width:260px;margin-left:auto;margin-right:auto;padding:8px 8px 5px}
+  #boardT{scroll-margin-top:44px}
+  .touchboard svg{max-width:100%}
+  .tstatus{
+    font-size:11.5px;line-height:1.4;color:var(--ink-soft);background:var(--card);border:1px solid var(--line);
+    border-radius:11px;padding:8px 11px;margin:0 0 7px;min-height:34px;display:flex;align-items:center;gap:6px;
+  }
+  .tstatus.ok{background:#eef7f0;border-color:#b9d8c4;color:#20563a}
+  .tstatus.no{background:#fdf0ed;border-color:#e6b8ae;color:#7f2c1f}
+  .thud{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;margin:0 0 7px;padding-bottom:1px}
+  .thud span{font-size:10.5px;color:var(--ink-soft);background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 7px;white-space:nowrap;flex:0 0 auto}
+  .thud span b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .thud span.done{background:#eef7f0;border-color:#b9d8c4;color:#20563a}
+  .trayhead{display:flex;align-items:baseline;gap:7px;margin:2px 2px 6px;flex-wrap:wrap}
+  .trayhead b{font-size:13px}
+  .trayhead span{font-size:10.5px;color:var(--ink-soft)}
+  .tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .tool{
+    font-family:inherit;display:flex;align-items:center;gap:5px;text-align:left;font-size:11.5px;line-height:1.2;
+    padding:7px 6px;min-height:50px;border:1px solid var(--line);border-radius:11px;background:var(--card);
+    color:var(--ink);cursor:pointer;letter-spacing:-.02em;
+  }
+  .tool em{font-style:normal;font-size:16px;line-height:1}
+  .tool span{display:block;overflow-wrap:anywhere}
+  .tool.on{border-color:var(--accent);background:var(--accent-soft);box-shadow:0 0 0 2px #3d5a8a26;font-weight:800}
+  .tool:active{background:#f5f0e6}
+  /* ---------- 그라데이션 6컵 조색 ---------- */
+  .gradmix{background:#fffdf8;border:1px solid #d9cdb4;border-radius:14px;padding:10px 11px 9px;margin:9px 0 4px;box-shadow:0 2px 10px #0000000d}
+  .gmhead{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:6px}
+  .gmhead b{font-size:13px}
+  .gmhead span{font-size:10.5px;color:var(--ink-soft)}
+  .gmcup{display:flex;align-items:center;gap:6px;padding:2px 3px;border-radius:9px;cursor:pointer}
+  .gmcup.on{background:#e9eff9}
+  .gmcup b{flex:0 0 20px;height:20px;border-radius:99px;background:#ece5d8;color:#6b6459;font-size:11px;display:flex;align-items:center;justify-content:center}
+  .gmcup.on b{background:#3d5a8a;color:#fff}
+  .gmcup input[type=range]{flex:1;min-width:0;accent-color:#3d5a8a;height:26px;margin:0}
+  .gmcup i{flex:0 0 26px;height:26px;border-radius:7px;border:1px solid #00000022;display:block}
+  .gmcup em{flex:0 0 68px;font-style:normal;font-size:10px;color:var(--ink-soft);text-align:right;font-variant-numeric:tabular-nums}
+  .gmhint{font-size:10.5px;color:var(--ink-soft);line-height:1.45;margin:5px 1px 6px}
+  .gmhint b{color:var(--ink)}
+  .gmfoot{display:flex;gap:6px}
+  .gmfoot button{flex:1;font-family:inherit;font-size:12.5px;font-weight:800;padding:10px;border-radius:11px;border:1px solid var(--accent);background:var(--accent);color:#fff;min-height:42px;cursor:pointer}
+  .gmfoot button.ghost{background:var(--card);color:var(--ink-soft);border-color:var(--line);font-weight:700}
+  #touchFb{
+    position:fixed;left:0;right:0;bottom:0;z-index:80;pointer-events:none;
+    padding:0 12px calc(12px + env(safe-area-inset-bottom));transform:translateY(140%);transition:transform .24s ease;
+  }
+  #touchFb.show{transform:none;pointer-events:auto}
+  #touchFb .fb{max-width:600px;margin:0 auto;box-shadow:0 -6px 24px #00000026;padding-right:44px;position:relative}
+  #touchFb .x{
+    position:absolute;top:7px;right:7px;width:32px;height:32px;border:0;border-radius:999px;
+    background:#00000012;color:inherit;font-size:15px;font-weight:800;cursor:pointer;line-height:1;
+  }
+  @media (max-width:380px){
+    .sheetbox > summary strong{font-size:11.5px}
+    .ssmini{font-size:9.5px;padding:2px 5px}
+    .ssdots i{width:12px;height:12px}
+    .tool{font-size:10.5px;padding:6px 5px;min-height:46px}
+    .tool em{font-size:14px}
+  }
+  @media (min-width:600px){
+    .touchboard{max-width:340px}
+    .tools{grid-template-columns:repeat(4,1fr)}
+  }
+  @media (max-width:360px){
+    .swatch{height:96px}
+    .step{width:42px}
+    nav.tabs button{font-size:10.5px}
+    nav.tabs button em{font-size:13px}
+    .choice,.qopts button{font-size:13px}
+  }
+
+  /* ---------- 퍼티 · 채색 연습 ---------- */
+  .pracjump{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:#fffdf6;border:1px dashed #d8cdb6;
+    border-radius:12px;padding:8px 10px;margin:0 0 10px;
+  }
+  .pracjump span{font-size:11px;color:var(--ink-soft);flex:1 1 100%}
+  .pracjump button{
+    font-family:inherit;font-size:11.5px;font-weight:700;padding:7px 10px;border-radius:999px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:36px;cursor:pointer;
+  }
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 12px 13px;margin:0 0 11px}
+  .phead{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:7px}
+  .phead b{font-size:13.5px}
+  .phead span{font-size:10.5px;color:var(--ink-soft)}
+  .psvg{display:block;width:100%;height:auto;border-radius:12px;background:#fffdf8;border:1px solid var(--line)}
+  .pslider{margin-top:9px}
+  .pslider .pl{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--ink-soft);margin-bottom:1px}
+  .pslider .pl b{color:var(--ink);font-size:13.5px;font-variant-numeric:tabular-nums}
+  .pslider input[type=range]{width:100%;height:32px;accent-color:var(--accent);margin:0;display:block}
+  .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+  .pbtns button{
+    font-family:inherit;font-size:12.5px;font-weight:800;padding:11px 5px;border-radius:11px;
+    border:1px solid var(--line);background:#fbf8f2;color:var(--ink);min-height:46px;cursor:pointer;letter-spacing:-.02em;
+  }
+  .pbtns button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .pbtns button.ghost{background:var(--card);color:var(--ink-soft);font-weight:700}
+  .pbtns button:active{filter:brightness(.96)}
+  .plist{list-style:none;padding:0;margin:2px 0 0}
+  .plist li{
+    display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.5;padding:9px 2px;
+    border-top:1px dashed var(--line);cursor:pointer;-webkit-user-select:none;user-select:none;
+  }
+  .plist li:first-child{border-top:0;padding-top:3px}
+  .plist li i{
+    flex:0 0 21px;height:21px;border-radius:6px;border:1.5px solid #c9c1b2;display:flex;
+    align-items:center;justify-content:center;font-style:normal;font-size:12px;color:transparent;margin-top:1px;
+  }
+  .plist li.on i{background:var(--ok);border-color:var(--ok);color:#fff}
+  .plist li.on .ptx{color:var(--ink-soft)}
+  .plist li .ptx b{color:var(--ink)}
+  .psteps{display:flex;gap:4px;margin:0 0 9px}
+  .psteps div{
+    flex:1;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:4px 1px;
+    text-align:center;font-size:10px;color:var(--ink-soft);line-height:1.2;letter-spacing:-.03em;
+  }
+  .psteps div b{display:block;height:4px;border-radius:99px;background:#e8e1d3;margin-bottom:3px}
+  .psteps div.done{background:#f2f8f3;border-color:#b9d8c4;color:#3f7a58}
+  .psteps div.done b{background:#8fc4a2}
+  .psteps div.on{background:#eef3fb;border-color:#b9c9e4;color:var(--accent);font-weight:800}
+  .psteps div.on b{background:var(--accent)}
+  .pmeta{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 0}
+  .pmeta span{font-size:10.5px;color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;padding:3px 8px;background:#fff}
+  .pmeta span.ok{background:#eef7f0;border-color:#b9d8c4;color:#20563a}
+  .pmeta span.no{background:#fdf0ed;border-color:#e6b8ae;color:#7f2c1f}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🎨 도장기능사 조색 · 합판 공정</h1>
+    <p>백색 · 적색 · 황색 · 청색 4색 감산혼합 · 2025~2026 빈출 20색 · 공개문제 5과제</p>
+  </header>
+
+  <div id="jsWarn" style="background:#FFF3CD;border:1px solid #F0D68A;color:#6E4B00;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.5;margin-bottom:12px;">
+    <b>⚠️ 미리보기 화면에서는 작동하지 않아요!</b><br>
+    아이폰 파일 미리보기는 보안상 버튼·색상 계산(자바스크립트)을 막아 둡니다. 아래 링크(브라우저)로 열거나 PC 브라우저에서 열어 주세요.
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="exam" class="active" role="tab"><em>🎨</em>조색 연습</button>
+    <button data-tab="sim" role="tab"><em>🪚</em>합판 공정</button>
+    <button data-tab="practice" role="tab"><em>🖌️</em>퍼티·채색</button>
+    <button data-tab="quiz" role="tab"><em>📝</em>시험 퀴즈</button>
+    <button data-tab="tips" role="tab"><em>💡</em>실전 팁</button>
+  </nav>
+
+  <main>
+    <!-- 조색 연습 -->
+    <section id="tab-exam">
+      <div class="bar">
+        <div class="pill">문제 <b id="qnum">1</b> / <span id="qtotal">20</span></div>
+        <div class="pill">합격 <b id="qdone">0</b></div>
+        <div class="spacer"></div>
+        <button class="mini" id="btnOrder">🔀 섞기</button>
+        <button class="mini" id="btnSeq">↺ 순차</button>
+      </div>
+      <div class="donebar" id="donebar"></div>
+
+      <article class="card">
+        <div class="qtype" id="qtype">기출 스타일 · 4색 배합</div>
+        <h2 id="qname">민트그린</h2>
+        <p id="qprompt"></p>
+      </article>
+
+      <div class="compare" id="compare">
+        <div class="swatch-wrap">
+          <div class="swatch" id="swTarget" style="background:#A8DCC6"></div>
+          <div class="cap">목표 견본</div>
+        </div>
+        <div class="swatch-wrap">
+          <div class="swatch" id="swMine" style="background:#FFFFFF"></div>
+          <div class="cap">내 조색</div>
+        </div>
+      </div>
+      <div class="compare-tools">
+        <button class="chipbtn" id="btnJoin">↔ 붙여 보기</button>
+        <button class="chipbtn" id="btnTargetOnly">견본만 보기</button>
+        <div class="dE" id="dE">ΔE 0.0</div>
+      </div>
+
+      <div class="score">
+        <div class="score-num" id="scoreNum">0<span>%</span></div>
+        <div class="verdict" id="verdict">조색을 시작하세요<small>백색을 먼저 담고 착색제를 조금씩 더하세요</small></div>
+      </div>
+
+      <p class="unitnote">단위 · 백색은 <b>스푼</b>, 착색제는 <b>방울</b>로 셉니다. %는 입력값 기준 배합 비중입니다.</p>
+      <div id="mixers"></div>
+
+      <div class="actions">
+        <button id="btnHint">💡 힌트 보기</button>
+        <button id="btnAnswer">📋 정답 비율</button>
+        <button id="btnReset">↺ 초기화</button>
+        <button id="btnSubmit" class="primary">✔ 채점 완료</button>
+      </div>
+      <div id="hintbox" class="hintbox" hidden></div>
+
+      <div class="navrow">
+        <button id="btnPrev">← 이전 문제</button>
+        <button id="btnNext">다음 문제 →</button>
+      </div>
+    </section>
+
+    <!-- 합판 시뮬레이션 -->
+    <section id="tab-sim" hidden>
+      <div class="modesw" id="modeSw">
+        <button type="button" data-mode="touch" class="on">🖐️ 직접 터치 체험</button>
+        <button type="button" data-mode="quiz">📝 순서 퀴즈</button>
+      </div>
+
+      <div class="pracjump">
+        <span>퍼티·채색이 손에 안 붙으면 손으로 먼저 익혀 보세요</span>
+        <button type="button" data-jump="putty">🧴 퍼티 바르기 연습</button>
+        <button type="button" data-jump="paint">🖍️ 문자·도형 채색 연습</button>
+      </div>
+
+      <details class="sheetbox">
+        <summary>
+          <strong>오늘의 시험지</strong>
+          <span class="ssmini">치수 <b id="ssDim">1형</b></span>
+          <span class="ssmini">문자 <b id="ssChar">서울</b></span>
+          <span class="ssmini">도형 <b id="ssShape">3형</b></span>
+          <span class="ssdots" id="ssDots"></span>
+        </summary>
+        <div class="sscolors" id="ssColors"></div>
+        <p class="ssnote">감독위원이 지정하는 <b>조색견본 3색</b>입니다(합판·문자 = 수성, 각목 = 래커). 시험에서는 색 이름이 아니라 견본만 나옵니다.</p>
+        <table class="dimtab" id="dimTable"></table>
+        <div class="ssfig">
+          <b>과제4 도형 미리보기</b>
+          <svg id="ssShapePrev" viewBox="-6 -6 132 132" aria-label="지정 도형 미리보기"></svg>
+        </div>
+        <button class="mini" id="simPick" style="margin-top:8px">🔀 시험지 다시 지정</button>
+      </details>
+
+      <!-- ===== 체험 모드 : 도구 선택 → 구역 터치 ===== -->
+      <div id="touchPane">
+        <div class="bar">
+          <div class="pill">공정 <b id="tProg">0</b> / <span id="tTotal">40</span></div>
+          <div class="pill">실수 <b id="tMiss">0</b></div>
+          <div class="spacer"></div>
+          <button class="mini" id="tReset">↺ 처음부터</button>
+        </div>
+
+        <div class="board touchboard">
+          <div id="boardT"></div>
+          <p class="boardcap">600×900 합판 + <b>T자 각재</b>(600·450) · 합판 위·좌하단·우하단은 <b>한 장</b></p>
+        </div>
+
+        <div class="gradmix" id="gradMix" hidden>
+          <div class="gmhead"><b>🎨 과제5 그라데이션 조색</b><span>컵 6개를 백색→흑색으로 조색해 1~6번 6구역에 칠하세요</span></div>
+          <div id="gmCups"></div>
+          <p class="gmhint" id="gmHint">컵을 고르고 <b>오른쪽 아래 1~6번 구역</b>을 터치하면 그 색으로 칠해집니다. 1/3 등분점으로 그은 <b>대각선 띠</b> 안을 세로 6등분한 구역이라 <b>1번 = 백색, 6번 = 흑색</b>으로 한 단계씩 진해져야 합니다(띠 바깥 삼각형은 칠하지 않습니다).</p>
+          <div class="gmfoot">
+            <button type="button" id="gmJudge">✔ 완료 판정</button>
+            <button type="button" class="ghost" id="gmClose">닫기</button>
+          </div>
+        </div>
+
+        <div class="tstatus" id="tStatus">① 도구를 고르고 ② 도장판에서 칠할 곳을 터치하세요</div>
+        <div class="thud" id="tHud"></div>
+
+        <div class="trayhead">
+          <b>도구 · 재료</b>
+          <span id="trayHint">고르면 쓸 수 있는 구역이 점선으로 표시됩니다 · <b>✏️ 선 긋기(제도)</b> 도구가 추가됐습니다</span>
+        </div>
+        <div class="tools" id="toolTray"></div>
+        <div id="tDone"></div>
+        <p class="ssnote" style="margin-top:8px">틀린 도구·구역을 터치하면 진행되지 않고 <b>실수 +1</b>과 공개문제 기준 <b>감점·실격 사유</b>가 뜹니다. 중간채점·제출은 도구를 고른 뒤 도장판 아무 곳이나 터치하세요.<br>합판(위·좌하단·우하단)은 한 장이라 <b>#120 → ✏️ 선 긋기 → 퍼티 → 중간채점 → #220 → ✏️ 경계선 → 중도</b>가 전체에 함께 적용되고, 상도 1차 → #320 → 2차도 위쪽·좌하단이 같이 진행됩니다.</p>
+      </div>
+
+      <!-- ===== 퀴즈 모드 : 4지선다 순서 맞히기 ===== -->
+      <div id="quizPane" hidden>
+        <div class="bar">
+          <div class="pill">공정 <b id="simStepNum">1</b> / <span id="simStepTotal">25</span></div>
+          <div class="pill">실수 <b id="simMiss">0</b></div>
+          <div class="spacer"></div>
+          <button class="mini" id="simReset">↺ 처음부터</button>
+        </div>
+
+        <div class="board" id="boardWrap">
+          <div id="board"></div>
+          <p class="boardcap">합판 900×600×5 · 미송각재 45×45 — 공개문제 <b>6-5 도면</b></p>
+        </div>
+        <div class="simchips" id="simChips"></div>
+
+        <div class="stepcard">
+          <span class="phase" id="simPhase">과제1 · 합판 수성</span>
+          <h3 id="simTitle">① 바탕면 연마</h3>
+          <p id="simDesc">합판과 각목의 바탕을 먼저 정리합니다.</p>
+        </div>
+
+        <div class="choices" id="simChoices"></div>
+        <div id="simFb"></div>
+        <div class="nextrow" id="simNextRow"></div>
+        <div class="prog" style="margin-top:12px"><i id="simProg" style="width:0%"></i></div>
+
+        <details class="dimwrap" style="margin-top:4px">
+          <summary>공개문제 5과제 · 공정표 보기</summary>
+          <div class="tips" style="margin-top:8px">
+            <table>
+              <tr><th>과제1 합판 수성</th><th>과제2 각목 래커</th></tr>
+              <tr><td class="l">1 연마 (손 · 합판 전체)</td><td class="l">1 연마 (손)</td></tr>
+              <tr><td class="l">✏️ 선 긋기 (가~라·마~사 치수)</td><td class="l">✏️ A~E 경계선</td></tr>
+              <tr><td class="l">2 퍼티 (주걱 1회)</td><td class="l">2 퍼티 (주걱 1회)</td></tr>
+              <tr><td class="l">3 중간채점 → 연마 (손 · #220)</td><td class="l">3 중간채점 → 연마 (손 · #220)</td></tr>
+              <tr><td class="l">✏️ 단차 경계선 다시 긋기</td><td class="l">—</td></tr>
+              <tr><td class="l">4 중도 · 에멀전수지(바인더) 1회</td><td class="l">4 중도 · 래커서페이서 1회</td></tr>
+              <tr><td class="l">5 상도 1차 · 수성페인트 1회(조색)</td><td class="l">5 상도 1차 · 유색래커 1회(조색)</td></tr>
+              <tr><td class="l">6 연마 (손 · #320)</td><td class="l">6 연마 (손 · #320)</td></tr>
+              <tr><td class="l">7 상도 2차 · 수성페인트 1회(조색)</td><td class="l">7 상도 2차 · 유색래커 1회(조색)</td></tr>
+            </table>
+            <p style="font-size:12px;color:var(--ink-soft);margin-top:6px">합판은 위·좌하단·우하단이 <b>한 장</b>입니다 — 위 1~4·✏️·7공정을 합판 전체에 하고, 그 위에 과제3 문자(수성·135×100mm) · 과제4 도형(에나멜 흑색)이 올라갑니다. 과제5 그라데이션은 과제1 중도 후 우하단에 <b>1/3 등분점 → 45° 대각선 띠 · 세로 6등분 → 6단계 조색</b>.</p>
+          </div>
+        </details>
+      </div>
+
+      <div id="touchFb"></div>
+    </section>
+
+    <!-- 퍼티 · 채색 연습 -->
+    <section id="tab-practice" hidden>
+      <div class="modesw" id="prSw">
+        <button type="button" data-pr="putty" class="on">🧴 퍼티 바르기</button>
+        <button type="button" data-pr="paint">🖍️ 문자·도형 채색</button>
+      </div>
+
+      <!-- ===== 퍼티 ===== -->
+      <div id="prPutty">
+        <div class="pcard">
+          <div class="phead"><b>헤라(주걱) 각도 · 도포량</b><span>슬라이더를 움직이면 단면이 바로 바뀝니다</span></div>
+          <svg class="psvg" id="puttySvg" viewBox="0 0 320 186" role="img" aria-label="퍼티 단면 미리보기"></svg>
+          <div class="pslider">
+            <div class="pl"><span>헤라 각도 — 면에 눕힌 정도</span><b id="pAngleVal">45°</b></div>
+            <input type="range" id="pAngle" min="10" max="90" step="5" value="45" aria-label="헤라 각도">
+          </div>
+          <div class="pslider">
+            <div class="pl"><span>도포량 — 퍼티 두께</span><b id="pThickVal">0.40 mm</b></div>
+            <input type="range" id="pThick" min="1" max="20" step="1" value="4" aria-label="퍼티 도포량">
+          </div>
+          <div class="pbtns">
+            <button type="button" class="primary" id="pPush">① 밀어 넣기</button>
+            <button type="button" id="pScrape">② 여분 긁어내기</button>
+          </div>
+          <div class="pbtns" style="margin-top:7px">
+            <button type="button" class="ghost" id="pJudge">✔ 종합 판정</button>
+            <button type="button" class="ghost" id="pReset">↺ 처음부터</button>
+          </div>
+          <div id="pFb"></div>
+        </div>
+
+        <div class="pcard">
+          <div class="phead"><b>시험장 퍼티 체크리스트</b><span>눌러서 하나씩 확인하세요</span></div>
+          <ul class="plist" id="puttyCheck">
+            <li data-k="1"><i>✓</i><span class="ptx"><b>헤라를 45°로 눕혀</b> 퍼티를 면 안쪽으로 밀어 넣는다 — 세워서 문지르면 표면만 덮는다.</span></li>
+            <li data-k="2"><i>✓</i><span class="ptx">한 번에 <b>30~40cm 폭</b>으로 밀고, 겹치게 이어 발라 빠진 곳을 남기지 않는다.</span></li>
+            <li data-k="3"><i>✓</i><span class="ptx">두께는 <b>바닥판이 안 보일 정도</b>(0.2~0.5mm). 두껍게 바르면 겉만 마르고 속이 젖어 6시간이 부족하다.</span></li>
+            <li data-k="4"><i>✓</i><span class="ptx">마지막에 <b>헤라를 세워(70~90°)</b> 가장자리·면의 여분을 긁어낸다 — 턱이 남으면 상도 후 단차로 보인다.</span></li>
+            <li data-k="5"><i>✓</i><span class="ptx">퍼티는 <b>주걱 1회칠</b> — 덧바르거나 물을 더 섞지 않는다. 수성페인트를 퍼티 대용으로 쓰면 실격.</span></li>
+            <li data-k="6"><i>✓</i><span class="ptx">건조 후(건조 중에도 가능) <b>중간채점 → #220 연마 → 연필선 다시 긋기</b> 순서를 지킨다.</span></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ===== 문자·도형 채색 ===== -->
+      <div id="prPaint" hidden>
+        <div class="bar">
+          <div class="pill">단계 <b id="paintStepNum">1</b> / <span>3</span></div>
+          <div class="pill">틀림 <b id="paintMiss">0</b></div>
+          <div class="spacer"></div>
+          <button class="mini" id="paintKind">🔤 도형으로</button>
+          <button class="mini" id="paintReset">↺ 처음부터</button>
+        </div>
+        <div class="psteps" id="paintSteps"></div>
+        <div class="board" style="padding:8px 8px 4px">
+          <svg id="paintSvg" viewBox="0 0 320 240" role="img" aria-label="문자·도형 채색 미리보기" style="max-width:330px"></svg>
+          <p class="boardcap" id="paintCap">지정 문자 · 135×100mm 박스 안에 최대한 크게</p>
+        </div>
+        <div class="stepcard">
+          <span class="phase t3" id="paintPhase">1단계</span>
+          <h3 id="paintTitle">윤곽 따기</h3>
+          <p id="paintDesc"></p>
+        </div>
+        <div class="choices" id="paintChoices"></div>
+        <div id="paintFb"></div>
+
+        <div class="pcard" style="margin-top:10px">
+          <div class="phead"><b>채색 3단계 · 손에 익히기</b><span>문자(수성) · 도형(에나멜 흑색) 공통</span></div>
+          <ul class="plist" id="paintCheck">
+            <li data-k="1"><i>✓</i><span class="ptx"><b>① 윤곽</b> — 세필/사선붓으로 안쪽 경계선을 먼저 따른다. 도료는 붓끝 1/3만.</span></li>
+            <li data-k="2"><i>✓</i><span class="ptx"><b>② 안쪽 채우기</b> — 윤곽 안을 한 방향으로 채운다. 경계를 넘나들며 왕복하지 않는다.</span></li>
+            <li data-k="3"><i>✓</i><span class="ptx"><b>③ 얇게 2회</b> — 1차가 마른 뒤 같은 색으로 한 번 더. 두껍게 한 번은 흐름·붓자국·횟수 미달.</span></li>
+            <li data-k="4"><i>✓</i><span class="ptx">희석은 최소로 — 문자는 물, 도형(에나멜)은 전용 신나. 묽으면 바탕이 비치고 흘러내린다.</span></li>
+            <li data-k="5"><i>✓</i><span class="ptx">보조선·연필선은 도료가 덮어 안 보이게. 도형은 트레이싱지·테이프 금지(문자만 트레이싱지 고정 예외).</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 시험 퀴즈 -->
+    <section id="tab-quiz" hidden>
+      <div class="bar">
+        <div class="pill">퀴즈 <b id="quizNum">1</b> / <span id="quizTotal">30</span></div>
+        <div class="pill">정답 <b id="quizRight">0</b></div>
+        <div class="spacer"></div>
+        <button class="mini" id="quizReset">↺ 처음부터</button>
+      </div>
+      <div id="quizBody"></div>
+    </section>
+
+    <!-- 실전 팁 -->
+    <section id="tab-tips" hidden class="tips">
+      <h2>공개문제 구성 (2025.7 이후 적용)</h2>
+      <ul>
+        <li><b>과제1</b> 합판 900×600×5 — 수성(합성수지에멀젼) 페인트도장. 바탕 연마(#120) → <b>선 긋기(가~라·마~사 치수 분할선)</b> → 퍼티 → 중간채점 → 퍼티면 연마(#220) → <b>단차 경계선 다시 긋기</b> → 중도(에멀전수지·바인더) → 상도 1차(조색) → 연마(#320) → 상도 2차(조색).</li>
+        <li><b>합판은 한 장</b> — 위쪽(과제1)과 좌하단(문자·도형), 우하단(그라데이션)이 같은 판이라 바탕 연마·선 긋기·퍼티·재연마·중도를 <b>전체에 함께</b> 합니다. 좌하단도 상도 2차까지 마친 면 위에 문자·도형이 올라가고, 우하단은 중도까지 마친 면에 그라데이션을 넣습니다.</li>
+        <li><b>과제2</b> 각목 45×45 — 유색래커 도장. 같은 7공정, 중도는 <b>래커서페이서</b>, 상도는 <b>유색래커(지정색 조색)</b>.</li>
+        <li><b>과제3</b> 문자도안 — 상도 마무리 후, 지정 문자(서울·인천·울산·광주·충남·강원 중 1개)를 모눈 트레이싱지로 <b>135×100mm</b> 범위에 최대한 크게 작도해 <b>수성페인트(조색)</b>로 도장.</li>
+        <li><b>과제4</b> 도형 — 상도 마무리 후, 지정 도형(1~4형)을 <b>에나멜 흑색</b>으로. <b>트레이싱지 보조재 사용 불가</b>.</li>
+        <li><b>과제5</b> 그라데이션 — <b>과제1 중도 작업 후</b> 실시. 우하단 300×450mm에 가로·세로 1/3 등분점을 잡아 <b>45° 대각선 띠</b>를 긋고, 띠 안을 세로 6등분해 <b>1번(백색) → 6번(흑색)</b>으로 칠합니다. 페인트가 섞이면 실격.</li>
+        <li>시험시간 <b>6시간</b>, 100점 만점에 <b>60점 이상</b> 합격. 조색은 지급재료 중 <b>3색 이상 임의배합</b>.</li>
+      </ul>
+
+      <h2>실격으로 이어지는 것 (요약)</h2>
+      <ul>
+        <li>요구한 <b>도장 횟수 미만</b>으로 칠한 경우 / 공정이 끝난 뒤 <b>누락 부분을 뒤늦게</b> 칠한 경우</li>
+        <li><b>복원 작업</b>(잘못 칠한 부분 덧칠) / <b>퍼티 외 공정의 테이프 사용</b>(과제3 트레이싱지 고정만 예외)</li>
+        <li>타인 공구·타인이 조색한 도료·지급 외 재료 사용</li>
+        <li>도면 치수(합계 포함)와 <b>±5mm 이상</b> 차이 — 차이가 정확히 5mm도 포함</li>
+        <li>조색견본·지정색과 <b>현저히 다른 색</b> / 시간 내 미완성</li>
+        <li>붓칠이 아닌 사유로 흘린 도료가 5×100mm 이상, 또는 5×10mm 이상이 10군데 이상</li>
+        <li>그라데이션: <b>페인트가 혼합되지 않은 경우</b>, 1/3 등간격·대각선 띠와 세로 6등분을 크게 벗어난 경우</li>
+      </ul>
+
+      <h2>시험장 조색 순서</h2>
+      <ul>
+        <li><b>백색을 먼저 담는다.</b> 목표 색의 밝기에 맞춰 백색량을 정하고, 그 뒤로는 백색을 거의 건드리지 않는다.</li>
+        <li><b>착색제는 소량씩.</b> 1방울 넣고 섞고 확인한다. 청색·적색처럼 착색력이 센 색은 특히 조금씩 넣는다.</li>
+        <li><b>밝기 → 색상 → 채도 순서.</b> 먼저 명도(백색)를 맞추고, 다음에 색상(황·청·적)을, 마지막에 채도(보색 섞기)를 다듬는다.</li>
+        <li><b>마분지 조각에 찍어 건조 후 비교.</b> 젖은 도료는 마르면 밝아지고 채도가 떨어진다. 남는 도료는 버리지 않는다(재료 손실 감점).</li>
+        <li><b>기록한다.</b> 몇 방울 넣었는지 적어 두고, 맞았을 때 그 비율을 그대로 재현한다. 조색은 <b>합판·문자(수성) + 각목(래커)</b> 세 가지.</li>
+      </ul>
+
+      <h2>4색으로 만드는 기본 색</h2>
+      <ul>
+        <li><b>황 + 청 → 초록</b> · 황이 많으면 연두, 청이 많으면 청록</li>
+        <li><b>적 + 황 → 주황 · 살구</b> · 황이 늘면 살구, 적이 늘면 코랄</li>
+        <li><b>적 + 청 → 보라</b> · 백색을 넣으면 연보라</li>
+        <li><b>적 + 황 + 청 → 탁색</b> · 세 원색이 모이면 채도가 떨어져 카키·베이지·그레이가 된다</li>
+        <li><b>+ 백색 → 밝아지고 부드러워진다</b> · 파스텔 계열</li>
+      </ul>
+
+      <h2>6시간 시간 배분 예시</h2>
+      <ul>
+        <li>0:00–0:40 전체 연마(#120) → 선긋기 → 퍼티(얇게, 바닥 안 보이게) → 건조</li>
+        <li>0:40–1:10 퍼티 건조 중 문자 도안 작도 + 조색 3가지를 미리 준비</li>
+        <li>1:10–1:30 <b>퍼티 중간채점</b> → 퍼티면 연마(#220)</li>
+        <li>1:30–2:20 중도(바인더) → 그라데이션 조색·도색 → 상도 1차</li>
+        <li>2:20–3:20 상도면 연마(#320) → 상도 2차 → 각목 래커 공정</li>
+        <li>3:20–4:30 문자 도장 → 도형 작도·에나멜 → 마무리 확인 → 제출</li>
+      </ul>
+
+      <h2>퍼티 바르기 — 실전 요령</h2>
+      <ul>
+        <li><b>헤라 각도 45°.</b> 헤라를 눕혀 퍼티를 면 안쪽으로 밀어 넣는다. 세워서 문지르면 표면만 덮혀 굳은 뒤 들뜬다.</li>
+        <li><b>두께는 바닥판이 안 보일 정도.</b> 0.2~0.5mm 감각. 두껍게 한 번에 바르면 겉만 마르고 속이 젖어 6시간 안에 못 끝낸다.</li>
+        <li><b>주걱 1회칠.</b> 여러 번 덧바르거나 물을 더 섞지 않는다. 수성페인트를 퍼티 대용으로 쓰면 실격이다.</li>
+        <li><b>30~40cm 폭으로, 겹치게.</b> 한 번에 넓게 밀면 중간이 비고, 그 위에 다시 바르면 두께가 달라진다.</li>
+        <li><b>마지막에 헤라를 세워 여분을 긁는다.</b> 가장자리 턱은 상도 후 단차로 보여 감점이다.</li>
+        <li><b>건조 → 중간채점 → #220 연마 → 연필선 다시 긋기.</b> 채점은 건조 중에도 받을 수 있으니 기다리지 말고 손을 든다.</li>
+      </ul>
+
+      <h2>문자·도형 채색 — 실전 요령</h2>
+      <ul>
+        <li><b>① 윤곽 → ② 안쪽 → ③ 얇게 2회.</b> 세필로 안쪽 경계선을 먼저 따고, 그 안을 채운 뒤, 마른 뒤 한 번 더 칠한다.</li>
+        <li><b>붓에는 도료를 적게.</b> 붓끝 1/3만 묻힌다. 흘린 도료가 5×10mm로 10군데면 실격이다.</li>
+        <li><b>희석은 최소로.</b> 문자(수성)는 물, 도형(에나멜)은 전용 신나. 묽으면 바탕이 비치고 흐른다.</li>
+        <li><b>한 방향으로.</b> 경계를 넘나들며 왕복하면 번지고 붓자국이 그대로 굳는다.</li>
+        <li><b>1차가 마른 뒤 2차.</b> 젖은 위에 덧칠하면 1차가 들뜨고 자국이 남는다.</li>
+        <li><b>보조선·연필선은 도료가 덮어 안 보이게.</b> 도형은 테이프·트레이싱지 금지, 문자만 트레이싱지 고정이 예외다.</li>
+      </ul>
+
+      <h2>이 앱의 색 계산 방식</h2>
+      <p>
+        실제 수성페인트처럼 <b>감산혼합</b>으로 계산합니다. 백색 안료(이산화티타늄)와 적·황·청 착색제의
+        분광반사율을 각각 정의하고, 배합비로 쿠벨카-뭉크(Kubelka-Munk)식을 적용해 혼합 반사율을 구한 뒤
+        CIELAB 색공간으로 바꿉니다. 그래서 노랑+파랑이 회색이 아니라 초록이 되고,
+        세 원색이 섞이면 채도가 떨어지는 실제 페인트의 거동이 나옵니다.
+        채점은 목표 색과 내 색의 CIELAB 색차 ΔE로 계산합니다.
+      </p>
+
+      <h2>최근 출제 경향 색 견본 (20색)</h2>
+      <div class="swatches" id="tipSwatches"></div>
+
+      <h2>시험 기준 메모</h2>
+      <ul>
+        <li>건축도장기능사 실기 조색은 지급재료(백색·적색·황색·청색) 중 <b>3색 이상 임의배합</b>으로 견본색을 만드는 과제가 나옵니다.</li>
+        <li>배합 후 <b>색상·명도·채도</b>를 견본과 비교해 판정하므로, 눈으로 보는 인상(밝기 먼저, 그다음 색상)이 중요합니다.</li>
+        <li>이 앱은 연습용 시뮬레이터입니다. 실제 시험에서는 점도·건조 후 색 변화·도막 두께까지 달라집니다.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    오프라인 단일 파일 · 감산혼합(Kubelka-Munk) 엔진 · iPhone / PC 겸용
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = {"waves":[400,410,420,430,440,450,460,470,480,490,500,510,520,530,540,550,560,570,580,590,600,610,620,630,640,650,660,670,680,690,700],"cmf":[[0.01431,0.000396,0.06785],[0.04351,0.00121,0.2074],[0.13438,0.004,0.6456],[0.2839,0.0116,1.3856],[0.34828,0.023,1.74706],[0.3362,0.038,1.77211],[0.2908,0.06,1.6692],[0.19536,0.09098,1.28764],[0.09564,0.13902,0.81295],[0.03201,0.20802,0.46518],[0.0049,0.323,0.272],[0.0093,0.503,0.1582],[0.06327,0.71,0.07825],[0.1655,0.862,0.04216],[0.2904,0.954,0.0203],[0.43345,0.99495,0.00875],[0.5945,0.995,0.0039],[0.7621,0.952,0.0021],[0.9163,0.87,0.00165],[1.0263,0.757,0.0011],[1.0622,0.631,0.0008],[1.0026,0.503,0.00034],[0.85445,0.381,0.00019],[0.6424,0.265,5e-05],[0.4479,0.175,2e-05],[0.2835,0.107,0.0],[0.1649,0.061,0.0],[0.0874,0.032,0.0],[0.04677,0.017,0.0],[0.0227,0.00821,0.0],[0.01136,0.0041,0.0]],"d65":[82.75,91.49,93.43,86.68,104.86,117.01,117.81,114.86,115.92,108.81,109.35,107.8,104.79,107.69,104.41,104.05,100.0,96.33,95.79,88.69,90.01,89.6,87.7,83.29,83.7,80.03,80.21,82.28,78.28,69.72,71.61],"white":[0.9111,0.9123,0.9242,0.9384,0.9484,0.953,0.9546,0.9549,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955,0.955],"red":[0.12,0.156,0.192,0.216,0.216,0.18,0.144,0.108,0.084,0.072,0.06,0.054,0.048,0.048,0.05,0.08,0.14,0.26,0.44,0.62,0.76,0.85,0.89,0.905,0.915,0.92,0.92,0.92,0.92,0.92,0.92],"yellow":[0.0585,0.0585,0.0489,0.0384,0.033,0.0326,0.0376,0.0559,0.1144,0.268,0.5275,0.7536,0.8618,0.8991,0.9104,0.9137,0.9146,0.9149,0.915,0.915,0.915,0.915,0.915,0.915,0.915,0.915,0.915,0.915,0.91,0.905,0.9],"blue":[0.26,0.3467,0.4333,0.52,0.5486,0.5771,0.6057,0.6418,0.6172,0.5708,0.5079,0.4351,0.3594,0.2868,0.2217,0.1669,0.1233,0.0903,0.0667,0.0506,0.04,0.0335,0.0296,0.0274,0.0262,0.0256,0.0253,0.0314,0.0375,0.0438,0.05],"eta":{"W":1.0,"R":0.12,"Y":0.12,"B":0.08},"problems":[
+{"id":1,"name":"민트그린","prompt":"흰색을 기본으로 황색과 청색으로 초록을 세우고, 적색을 아주 조금 넣어 채도를 낮춘 민트그린을 만들어라.","note":"황:청 비율이 1:2쯤 되면 청록 쪽으로 기웁니다. 적색은 1방울만 넣어도 탁해지니 마지막에 확인하며 넣으세요.","tip":"청색이 강한 안료라 1방울 차이로도 색이 크게 움직입니다. 황색으로 방향을 잡은 뒤 청색을 조금씩.","recipe":{"W":32,"R":1,"Y":4,"B":9}},
+{"id":2,"name":"살구·피치","prompt":"백색에 황색과 적색을 넣어 살구빛을 만들고, 청색을 극소량 넣어 형광기를 빼라.","note":"적:황을 거의 같게 잡고 백색을 넉넉히 넣으면 살구빛이 됩니다. 청색 1방울이 살구를 차분하게 만듭니다.","tip":"적색을 먼저 넣으면 붉은 기가 과해지기 쉽습니다. 황색으로 노란 기를 만든 뒤 적색을 더하세요.","recipe":{"W":46,"R":10,"Y":10,"B":1}},
+{"id":3,"name":"세이지·연두","prompt":"백색에 황색과 청색만으로 연한 세이지그린(연두)을 만들어라.","note":"황:청을 약 3:2로 잡으면 연두 쪽, 1:1로 잡으면 청록 쪽으로 갑니다.","tip":"청색을 과하게 넣으면 연두가 아니라 청록이 됩니다. 청색은 마지막에 1방울씩.","recipe":{"W":38,"R":4,"Y":8,"B":5}},
+{"id":4,"name":"라벤더·연보라","prompt":"백색에 적색과 청색을 넣어 연보라를 만들어라. 황색을 넣으면 곧바로 탁해진다.","note":"적:청을 1:1로 두고 백색을 늘리면 연보라가 됩니다. 황색은 0방울이 정답입니다(넣는 순간 회색으로 죽습니다).","tip":"보라는 적색과 청색이 함께 있어야 서고, 황색은 보라의 보색(노랑)이라 조금만 넣어도 채도를 깎습니다.","recipe":{"W":10,"R":2,"Y":0,"B":2}},
+{"id":5,"name":"인디핑크·코랄","prompt":"백색에 적색을 넉넉히, 황색을 조금 넣어 코랄빛을 만들고 청색 1방울로 정리하라.","note":"적색이 주인공입니다. 황색을 늘리면 살구, 줄이면 분홍으로 갑니다.","tip":"코랄은 붉은 기가 살아 있어야 합니다. 황색은 3방울을 넘기지 마세요.","recipe":{"W":16,"R":10,"Y":3,"B":1}},
+{"id":6,"name":"웜베이지·아이보리","prompt":"백색을 아주 많이 쓰고 황색·적색을 조금, 청색을 2방울 넣어 따뜻한 베이지를 만들어라.","note":"백색이 압도적으로 많아야 아이보리가 됩니다. 착색제는 모두 한 자리 수입니다.","tip":"베이지는 '흰색 + 아주 옅은 노랑'입니다. 청색은 형광을 빼는 역할로 1~2방울만.","recipe":{"W":60,"R":5,"Y":5,"B":2}},
+{"id":7,"name":"스카이블루·소라","prompt":"백색에 청색을 넣어 하늘색을 만들고, 황색과 적색을 각 1~2방울 넣어 소라색으로 다듬어라.","note":"청색이 거의 전부입니다. 황색이 늘면 청록, 적색이 늘면 보라 쪽으로 넘어갑니다.","tip":"소라는 청색만 쓰면 차갑습니다. 황·적을 각 1방울 넣으면 살아 있는 하늘색이 됩니다.","recipe":{"W":48,"R":2,"Y":1,"B":10}},
+{"id":8,"name":"웜그레이","prompt":"백색에 적·황·청을 고르게 넣어 따뜻한 회색을 만들어라. 세 색이 서로 채도를 깎는다.","note":"적:황:청을 9:4:7쯤으로 두면 살짝 붉은 기가 도는 웜그레이가 됩니다.","tip":"회색은 세 원색이 서로 보색으로 작용해 채도가 떨어지며 만들어집니다. 어느 한 색이 남으면 그 색으로 기웁니다.","recipe":{"W":20,"R":9,"Y":4,"B":7}},
+{"id":9,"name":"올리브·카키그린","prompt":"백색에 황색을 넉넉히, 청색과 적색을 넣어 올리브(카키)그린을 만들어라.","note":"황색이 중심입니다. 청색이 초록을 만들고 적색이 노란 기를 눌러 카키로 만듭니다.","tip":"올리브는 '탁한 초록'입니다. 초록을 만든 뒤 적색을 넣어 일부러 채도를 깎는 것이 핵심.","recipe":{"W":14,"R":8,"Y":10,"B":6}},
+{"id":10,"name":"틸블루·청록","prompt":"백색에 청색을 많이, 황색을 조금 넣어 청록(틸)을 만들어라.","note":"청:황이 5:1쯤이면 청록, 3:1이면 민트 쪽입니다. 적색 2방울이 청록을 깊게 만듭니다.","tip":"틸은 파랑과 초록 사이입니다. 청색으로 기본을 잡고 황색을 1방울씩 더해 초록 쪽으로 밀어 주세요.","recipe":{"W":8,"R":2,"Y":2,"B":10}},
+{"id":11,"name":"머스타드·황토","prompt":"백색에 황색을 많이, 적색을 넣어 머스타드(황토)를 만들고 청색 2방울로 탁하게 하라.","note":"황색이 주인공, 적색이 주황기를 더하고 청색이 채도를 눌러 황토가 됩니다.","tip":"머스타드는 노랑이 아니라 '탁한 노랑'입니다. 청색을 넣어 채도를 빼는 순간 황토색이 됩니다.","recipe":{"W":8,"R":6,"Y":10,"B":2}},
+{"id":12,"name":"더스티로즈·모브","prompt":"백색에 적색을 넉넉히, 청색을 조금 넣고 황색 극소량으로 더스티로즈를 만들어라.","note":"적색이 많고 백색이 적어 어두운 장밋빛이 됩니다. 청색이 보랏빛을, 황색이 탁함을 더합니다.","tip":"먼지 낀 장미색은 채도가 낮습니다. 황색 2방울로 탁하게 만든 뒤 청색으로 보랏빛을 더하세요.","recipe":{"W":10,"R":10,"Y":2,"B":3}},
+{"id":13,"name":"밝은 레몬","prompt":"백색에 황색만 넣어 맑고 밝은 레몬색을 만들어라. 적·청은 넣지 않는다.","note":"실제 시험장에서 '밝은 레몬색'으로 지정된 계열입니다. 황색만 쓰면 맑은 레몬, 적·청을 넣으면 곧바로 탁해집니다.","tip":"레몬은 '흰색 + 노랑' 그 자체입니다. 황색을 늘리면 채도가 오르고 명도가 떨어집니다.","recipe":{"W":26,"R":0,"Y":14,"B":0}},
+{"id":14,"name":"밝은 파랑·하늘","prompt":"백색에 청색만 넣어 밝은 하늘색을 만들어라. 적·황은 0방울이다.","note":"실제 시험장에서 '밝은 파랑색'으로 지정된 계열입니다. 청색만 써야 맑은 하늘이 됩니다.","tip":"청색은 착색력이 아주 세서 1방울로도 크게 움직입니다. 백색량으로 밝기를 먼저 정하세요.","recipe":{"W":26,"R":0,"Y":0,"B":14}},
+{"id":15,"name":"무게있는 연두","prompt":"백색에 황색을 많이, 청색을 조금 넣어 진한 연두를 만들고 적색 2방울로 무게를 잡아라.","note":"실제 시험장에서 '무게있는 연두색'으로 지정된 계열입니다. 황:청 ≈ 5:1이 연두의 기본이고, 적색이 채도를 눌러 무게를 만듭니다.","tip":"연두가 노랗게만 보이면 청색 1방울, 초록으로 가면 황색을 조금 더하세요.","recipe":{"W":8,"R":2,"Y":14,"B":3}},
+{"id":16,"name":"에메랄드그린","prompt":"백색에 청색을 넉넉히, 황색을 그 절반쯤 넣어 에메랄드(진한 청록)를 만들어라.","note":"청:황 ≈ 3:2. 적색을 넣으면 죽은 청록이 되니 0방울로 둡니다.","tip":"에메랄드는 청록의 진한 쪽입니다. 청색으로 기본을 잡고 황색으로 초록을 세우세요.","recipe":{"W":16,"R":0,"Y":7,"B":11}},
+{"id":17,"name":"테라코타·벽돌","prompt":"백색에 적색을 많이, 황색으로 주황기를 더하고 청색 2방울로 눌러 테라코타(벽돌)색을 만들어라.","note":"적:황 ≈ 2:1. 청색 2방울이 벽돌의 탁함을 만듭니다.","tip":"붉게만 보이면 황색을 더하고, 분홍으로 가면 백색을 줄이세요.","recipe":{"W":10,"R":15,"Y":7,"B":2}},
+{"id":18,"name":"페리윙클·청보라","prompt":"백색에 청색과 적색을 청 쪽을 조금 더 잡아 연한 청보라(페리윙클)를 만들어라. 황색은 넣지 않는다.","note":"적:청 ≈ 1:1.2, 황색 0방울. 황색이 들어가면 순식간에 회색이 됩니다.","tip":"보라는 황색(보색)에 극도로 약합니다. 황색은 1방울도 넣지 마세요.","recipe":{"W":24,"R":5,"Y":0,"B":6}},
+{"id":19,"name":"크림·버터","prompt":"백색을 아주 많이, 황색을 조금, 적색 2방울로 크림(버터)색을 만들어라. 청색은 넣지 않는다.","note":"백색 66스푼에 황색 8방울. 청색 0. 크림과 아이보리의 차이는 적색 1~2방울입니다.","tip":"크림은 '거의 흰색'. 착색제를 늘리면 베이지, 청색을 넣으면 회색 기가 돕니다.","recipe":{"W":66,"R":2,"Y":8,"B":0}},
+{"id":20,"name":"플럼·자주","prompt":"백색을 적게, 적색을 많이, 청색을 넣어 어두운 자주(플럼)를 만들어라. 황색은 넣지 않는다.","note":"적:청 ≈ 12:7, 백색 6스푼으로 어둡게. 황색은 0방울.","tip":"자주는 어두운 보라입니다. 백색을 늘리면 연보라가 되니 밝기를 먼저 결정하세요.","recipe":{"W":6,"R":12,"Y":0,"B":7}}
+]};
+
+/* ---------- 색 엔진 ---------- */
+const KEYS = ['W','R','Y','B'];
+const PIG = {W:DATA.white, R:DATA.red, Y:DATA.yellow, B:DATA.blue};
+const ETA = DATA.eta;
+const N = DATA.waves.length;
+const CMF = DATA.cmf, D65 = DATA.d65;
+
+let sumY = 0;
+for (let i=0;i<N;i++) sumY += D65[i]*CMF[i][1];
+const K = 100/sumY;
+const REF = [0,1,2].map(k=>{
+  let s=0; for(let i=0;i<N;i++) s += CMF[i][k]*D65[i]; return s*K;
+});
+const EPS = 216/24389, KAP = 24389/27;
+
+function ksOf(R){
+  R = Math.min(0.9999, Math.max(1e-4, R));
+  return (1-R)*(1-R)/(2*R);
+}
+function rOf(ks){
+  ks = Math.max(1e-6, ks);
+  return 1 + ks - Math.sqrt(ks*ks + 2*ks);
+}
+function mixRefl(amts){
+  let tot = 0;
+  for (const k of KEYS) tot += Math.max(0, amts[k]||0) * ETA[k];
+  if (tot <= 1e-9) return null;
+  const ksAcc = new Float64Array(N);
+  for (const k of KEYS){
+    const w = Math.max(0, amts[k]||0) * ETA[k] / tot;
+    if (w <= 0) continue;
+    const R = PIG[k];
+    for (let i=0;i<N;i++) ksAcc[i] += w * ksOf(R[i]);
+  }
+  const out = new Float64Array(N);
+  for (let i=0;i<N;i++) out[i] = rOf(ksAcc[i]);
+  return out;
+}
+function reflToXYZ(R){
+  let X=0,Y=0,Z=0;
+  for (let i=0;i<N;i++){
+    const d = D65[i]*K*R[i];
+    X += d*CMF[i][0]; Y += d*CMF[i][1]; Z += d*CMF[i][2];
+  }
+  return [X,Y,Z];
+}
+function fEnc(t){ return t > EPS ? Math.cbrt(t) : (KAP*t+16)/116; }
+function fDec(t){ const t3=t*t*t; return t3 > EPS ? t3 : (116*t-16)/KAP; }
+function xyzToLab(X,Y,Z){
+  const fx=fEnc(X/REF[0]), fy=fEnc(Y/REF[1]), fz=fEnc(Z/REF[2]);
+  return [116*fy-16, 500*(fx-fy), 200*(fy-fz)];
+}
+function labToXYZ(lab){
+  const fy=(lab[0]+16)/116, fx=fy+lab[1]/500, fz=fy-lab[2]/200;
+  return [fDec(fx)*REF[0], fDec(fy)*REF[1], fDec(fz)*REF[2]];
+}
+function linSRGB(X,Y,Z){
+  X/=100; Y/=100; Z/=100;
+  return [
+    3.2406*X -1.5372*Y -0.4986*Z,
+   -0.9689*X +1.8758*Y +0.0415*Z,
+    0.0557*X -0.2040*Y +1.0570*Z
+  ];
+}
+function gamma(v){
+  v = Math.min(1,Math.max(0,v));
+  return v <= 0.0031308 ? 12.92*v : 1.055*Math.pow(v,1/2.4)-0.055;
+}
+function inGamut(lab){
+  const rgb = linSRGB.apply(null, labToXYZ(lab));
+  return rgb.every(v => v >= -0.0008 && v <= 1.0008);
+}
+function hexOf(lab){
+  let use = lab;
+  if (!inGamut(lab)){
+    const L=lab[0], a=lab[1], b=lab[2];
+    const C = Math.hypot(a,b);
+    if (C > 1e-6){
+      const h = Math.atan2(b,a);
+      let lo=0, hi=C;
+      for (let i=0;i<28;i++){
+        const mid=(lo+hi)/2;
+        if (inGamut([L, mid*Math.cos(h), mid*Math.sin(h)])) lo=mid; else hi=mid;
+      }
+      use = [L, lo*Math.cos(h), lo*Math.sin(h)];
+    }
+  }
+  const rgb = linSRGB.apply(null, labToXYZ(use)).map(gamma);
+  return '#' + rgb.map(c => Math.round(c*255).toString(16).padStart(2,'0')).join('');
+}
+function labOf(amts){
+  const R = mixRefl(amts);
+  if (!R) return [100,0,0];
+  const xyz = reflToXYZ(R);
+  return xyzToLab(xyz[0],xyz[1],xyz[2]);
+}
+function lchOf(lab){
+  const C = Math.hypot(lab[1],lab[2]);
+  let h = Math.atan2(lab[2],lab[1])*180/Math.PI;
+  if (h < 0) h += 360;
+  return [lab[0], C, h];
+}
+function dE76(a,b){
+  return Math.sqrt((a[0]-b[0])**2 + (a[1]-b[1])**2 + (a[2]-b[2])**2);
+}
+function scoreOf(dE){
+  return Math.min(100, 100*Math.exp(-Math.pow(dE,1.2)/30));
+}
+
+/* ---------- 문제 데이터 ---------- */
+const PROBLEMS = DATA.problems.map(p=>{
+  const lab = labOf(p.recipe);
+  return Object.assign({}, p, {lab, hex:hexOf(lab), lch:lchOf(lab)});
+});
+const LABELS = {W:'백색', R:'적색', Y:'황색', B:'청색'};
+const UNITS = {W:'스푼', R:'방울', Y:'방울', B:'방울'};
+const DOTCOLOR = {W:hexOf(labOf({W:1})), R:hexOf(labOf({R:1})), Y:hexOf(labOf({Y:1})), B:hexOf(labOf({B:1}))};
+const SLIDERMAX = {W:80, R:20, Y:20, B:20};
+
+/* ---------- 저장 ---------- */
+const STORE_KEY = 'dojang-mix-v2';
+let store = {best:{}, done:{}, mix:{}, order:'seq', seq:[], cur:0};
+function loadStore(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) store = Object.assign(store, JSON.parse(raw));
+  }catch(e){}
+  if (!store.best) store.best = {};
+  if (!store.done) store.done = {};
+  if (!store.mix) store.mix = {};
+}
+function saveStore(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(store)); }catch(e){}
+}
+let saveTimer = null;
+function saveSoon(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveStore, 500);
+}
+
+/* ---------- 상태 ---------- */
+loadStore();
+let order = (store.seq && store.seq.length === PROBLEMS.length) ? store.seq.slice() : PROBLEMS.map((_,i)=>i);
+let cur = Math.min(store.cur||0, PROBLEMS.length-1);
+let amounts = {};
+PROBLEMS.forEach((_,i)=>{ amounts[i] = null; });
+let joined = false, targetOnly = false;
+
+function curProblem(){ return PROBLEMS[order[cur]]; }
+function curAmounts(){
+  const id = order[cur];
+  if (!amounts[id]){
+    const saved = store.mix && store.mix[PROBLEMS[id].id];
+    amounts[id] = saved ? {W:saved.W||0, R:saved.R||0, Y:saved.Y||0, B:saved.B||0} : {W:20,R:0,Y:0,B:0};
+  }
+  return amounts[id];
+}
+function shuffle(){
+  const a = PROBLEMS.map((_,i)=>i);
+  for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  order = a; cur = 0;
+  store.seq = order.slice(); store.order='random'; store.cur = cur; saveStore();
+  renderAll();
+}
+
+/* ---------- 믹서 UI ---------- */
+function buildMixers(container, getAmts, onChange){
+  container.innerHTML = '';
+  const rows = {};
+  for (const k of KEYS){
+    const el = document.createElement('div');
+    el.className = 'mixer';
+    el.innerHTML = `
+      <div class="mhead">
+        <span class="dot" style="background:${DOTCOLOR[k]}"></span>
+        <span class="mname">${LABELS[k]}</span>
+        <span class="mval"><b data-val>0</b> ${UNITS[k]}</span>
+      </div>
+      <div class="mrow">
+        <button class="step wide" data-step="-5">−5</button>
+        <button class="step" data-step="-1">−1</button>
+        <input type="range" min="0" max="${SLIDERMAX[k]}" step="1" value="0" aria-label="${LABELS[k]} 양">
+        <button class="step" data-step="1">+1</button>
+        <button class="step" data-step="5">+5</button>
+      </div>
+      <div class="pct"><div class="pbar"><i></i></div><span></span></div>`;
+    container.appendChild(el);
+    const slider = el.querySelector('input');
+    const valB = el.querySelector('[data-val]');
+    const bar = el.querySelector('.pbar i');
+    const pctS = el.querySelector('.pct span');
+    el.querySelectorAll('button.step').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const d = parseInt(btn.dataset.step,10);
+        const a = getAmts();
+        a[k] = Math.max(0, Math.min(SLIDERMAX[k], (a[k]||0) + d));
+        sync();
+        onChange();
+      });
+    });
+    slider.addEventListener('input', ()=>{
+      const a = getAmts();
+      a[k] = parseInt(slider.value,10);
+      sync();
+      onChange();
+    });
+    function sync(){
+      const a = getAmts();
+      const v = a[k]||0;
+      slider.value = v;
+      valB.textContent = v > 0 ? v : '0';
+      let tot = 0;
+      for (const kk of KEYS) tot += Math.max(0,a[kk]||0);
+      const pct = tot > 0 ? (Math.max(0,a[k]||0)/tot*100) : 0;
+      bar.style.width = pct.toFixed(1)+'%';
+      pctS.textContent = pct.toFixed(pct>0&&pct<10?1:0)+'%';
+    }
+    rows[k] = {sync};
+  }
+  return function syncAll(){
+    for (const k of KEYS) rows[k].sync();
+  };
+}
+
+/* ---------- 점수 표시 ---------- */
+let examSync = null;
+function setSwatch(el, lab, empty){
+  if (empty){ el.style.background = 'repeating-linear-gradient(45deg,#f0ece4,#f0ece4 8px,#e6e0d4 8px,#e6e0d4 16px)'; return; }
+  el.style.background = hexOf(lab);
+}
+
+function updateExam(){
+  const p = curProblem();
+  const a = curAmounts();
+  const mine = labOf(a);
+  const has = KEYS.some(k=>(a[k]||0) > 0);
+  const dE = dE76(mine, p.lab);
+  const sc = scoreOf(dE);
+
+  setSwatch(document.getElementById('swTarget'), p.lab, false);
+  setSwatch(document.getElementById('swMine'), mine, !has);
+  document.getElementById('dE').textContent = has ? 'ΔE ' + dE.toFixed(1) : 'ΔE —';
+
+  const num = document.getElementById('scoreNum');
+  const vd = document.getElementById('verdict');
+  num.innerHTML = Math.round(sc) + '<span>%</span>';
+  let cls, head, sub;
+  if (!has){ cls=''; head='조색을 시작하세요'; sub='백색을 먼저 담고 착색제를 조금씩'; num.style.color='var(--ink-soft)'; }
+  else if (sc >= 95){ cls='v-ok'; head='합격권 · 거의 일치!'; sub='ΔE '+dE.toFixed(1)+' · 이 배합을 기록해 두세요'; num.style.color='var(--ok)'; }
+  else if (sc >= 88){ cls='v-warn'; head='양호 · 미세조정'; sub='ΔE '+dE.toFixed(1)+' · 힌트로 방향을 확인하세요'; num.style.color='var(--warn)'; }
+  else { cls='v-bad'; head='재조색 필요'; sub='ΔE '+dE.toFixed(1)+' · 명도부터 다시 맞춰 보세요'; num.style.color='var(--bad)'; }
+  if (!has) vd.className = 'verdict';
+  else vd.className = 'verdict ' + cls;
+  vd.innerHTML = head + '<small>' + sub + '</small>';
+
+  if (has && sc >= 95 && !store.done[p.id]){
+    store.done[p.id] = Math.round(sc); saveStore(); renderDoneBar();
+  }
+  if (has){
+    const prev = store.best[p.id]||0;
+    if (Math.round(sc) > prev){ store.best[p.id] = Math.round(sc); saveStore(); renderDoneBar(); }
+  }
+  if (store.mix){
+    store.mix[p.id] = {W:a.W||0, R:a.R||0, Y:a.Y||0, B:a.B||0};
+    saveSoon();
+  }
+  if (examSync) examSync();
+}
+
+function renderDoneBar(){
+  const bar = document.getElementById('donebar');
+  bar.innerHTML = '';
+  PROBLEMS.forEach(p=>{
+    const i = document.createElement('i');
+    i.textContent = p.id;
+    if (store.done[p.id]) i.className = 'done';
+    if (p.id === curProblem().id) i.className += ' cur';
+    i.title = '문제 ' + p.id + (store.done[p.id] ? ' · 합격 ' + store.done[p.id] + '%' : '');
+    i.addEventListener('click', ()=>{
+      const idx = order.indexOf(PROBLEMS.findIndex(q=>q.id===p.id));
+      if (idx >= 0){ cur = idx; store.cur = cur; saveStore(); renderAll(); }
+    });
+    bar.appendChild(i);
+  });
+  const doneCount = Object.keys(store.done).length;
+  document.getElementById('qdone').textContent = doneCount;
+}
+
+/* ---------- 힌트 ---------- */
+function hintHTML(){
+  const p = curProblem();
+  const a = curAmounts();
+  const mine = labOf(a);
+  const has = KEYS.some(k=>(a[k]||0) > 0);
+  if (!has) return '<h3>먼저 백색부터</h3><p>백색을 20~30스푼 담고, 황색·청색·적색을 1~2방울씩 더해 보세요.</p>';
+
+  const dL = mine[0] - p.lab[0];
+  const [ , C1] = lchOf(mine), [ , C0] = lchOf(p.lab);
+  const dC = C1 - C0;
+  const lines = [];
+
+  if (dL > 2) lines.push('내 색이 <b>목표보다 밝습니다</b> → 백색을 줄이거나 착색제를 조금 늘리세요.');
+  else if (dL < -2) lines.push('내 색이 <b>목표보다 어둡습니다</b> → 백색을 늘리세요.');
+  else lines.push('밝기는 거의 맞았습니다.');
+
+  if (dC < -3) lines.push('채도가 <b>부족해 탁합니다</b> → 들어간 색 중 가장 센 색을 조금 늘리세요.');
+  else if (dC > 3) lines.push('채도가 <b>과합니다</b> → 목표 색의 반대 기운(보색)을 1방울 넣어 눌러 보세요.');
+  else lines.push('채도는 목표와 비슷합니다.');
+
+  const [ , , h1] = lchOf(mine), [ , , h0] = lchOf(p.lab);
+  let dh = h0 - h1; while (dh > 180) dh -= 360; while (dh < -180) dh += 360;
+  const hueWords = [
+    [0,'붉은'],[20,'다홍'],[35,'주황'],[50,'살구'],[65,'노랑기'],[80,'황토'],
+    [95,'노랑'],[110,'연두'],[127,'연두'],[143,'초록'],[158,'초록'],[172,'민트'],
+    [188,'청록'],[203,'틸'],[218,'하늘'],[233,'하늘'],[248,'파랑'],[263,'파랑'],
+    [278,'남색'],[293,'보라'],[308,'보라'],[323,'자주'],[338,'자주'],[353,'분홍']
+  ];
+  function hueName(h){
+    h = ((h%360)+360)%360;
+    let best = hueWords[0], bestD = 999;
+    for (const w of hueWords){
+      const d = Math.min(Math.abs(w[0]-h), 360-Math.abs(w[0]-h));
+      if (d < bestD){ bestD = d; best = w; }
+    }
+    return best[1];
+  }
+  if (Math.abs(dh) > 6) lines.push('색상이 <b>' + (dh > 0 ? '초록·하늘 쪽' : '붉은·노랑 쪽') + '</b>으로 돌아가야 합니다. 목표는 ' + hueName(h0) + ' 계열, 내 색은 ' + hueName(h1) + ' 계열입니다.');
+
+  const scored = [];
+  for (const k of KEYS){
+    for (const d of [1,-1]){
+      const t = Object.assign({}, a);
+      t[k] = Math.max(0, Math.min(SLIDERMAX[k], (a[k]||0)+d));
+      if (t[k] === (a[k]||0)) continue;
+      const s = scoreOf(dE76(labOf(t), p.lab));
+      scored.push({k, d, s});
+    }
+  }
+  scored.sort((x,y)=>y.s-x.s);
+  const base = scoreOf(dE76(mine, p.lab));
+  const moves = scored.filter(m=>m.s > base + 0.4).slice(0,2);
+  let moveHTML = '';
+  if (moves.length){
+    const over = moves.filter(m=>m.d<0).map(m=>LABELS[m.k]);
+    const under = moves.filter(m=>m.d>0).map(m=>LABELS[m.k]);
+    let diag = '';
+    if (over.length && under.length) diag = '<p><b>' + over.join('·') + '이 과하고 ' + under.join('·') + '이 부족한 상태</b>입니다.</p>';
+    else if (over.length) diag = '<p><b>' + over.join('·') + '이 과한 상태</b>입니다.</p>';
+    else if (under.length) diag = '<p><b>' + under.join('·') + '이 부족한 상태</b>입니다.</p>';
+    moveHTML = diag + '<ul>' + moves.map(m=>'<li>현재 조합에서 <b>' + LABELS[m.k] + ' ' + (m.d>0?'+1':'−1') + '</b> → ' + Math.round(m.s) + '%로 올라갑니다</li>').join('') + '</ul>';
+  } else {
+    moveHTML = '<ul><li>한 걸음으로는 크게 오르지 않습니다. 배합비를 크게 바꿔 보세요.</li></ul>';
+  }
+
+  return '<h3>방향 힌트</h3><p>' + lines.join(' ') + '</p>' + moveHTML +
+         '<div class="muted">힌트는 현재 조합에서 한 걸음씩 계산한 결과입니다.</div>';
+}
+
+/* ---------- 정답 표시 ---------- */
+function answerHTML(){
+  const p = curProblem();
+  const a = curAmounts();
+  const r = p.recipe;
+  let tot = 0;
+  for (const k of KEYS) tot += r[k]||0;
+  const cells = KEYS.map(k=>{
+    const v = r[k]||0;
+    const pct = tot>0 ? v/tot*100 : 0;
+    const mine = a[k]||0;
+    const mark = mine===v ? '<em class="mk ok">✓</em>' : (mine>v ? '<em class="mk">▲' + (mine-v) + '</em>' : '<em class="mk">▼' + (v-mine) + '</em>');
+    return '<div><span class="albl">' + LABELS[k] + '</span><b>' + v + '</b><span class="apct">' + pct.toFixed(1) + '%</span>' + mark + '</div>';
+  }).join('');
+  return '<h3>정답 배합</h3><p>목표 견본은 이 배합으로 계산한 색입니다. 정확히 맞추면 100%가 나옵니다.</p>' +
+         '<div class="ans">' + cells + '</div>' +
+         '<div class="muted"><b>포인트</b> · ' + p.note + '<br><b>실전</b> · ' + p.tip + '</div>';
+}
+
+/* ---------- 렌더 ---------- */
+function renderProblem(){
+  const p = curProblem();
+  document.getElementById('qnum').textContent = cur+1;
+  document.getElementById('qtotal').textContent = PROBLEMS.length;
+  document.getElementById('qname').textContent = p.name;
+  document.getElementById('qprompt').textContent = p.prompt;
+  document.getElementById('qtype').textContent = '기출 스타일 · 4색 배합 · 목표 ' + p.hex.toUpperCase();
+  document.getElementById('btnPrev').disabled = cur === 0;
+  document.getElementById('btnNext').disabled = cur === PROBLEMS.length-1;
+  document.getElementById('hintbox').hidden = true;
+  document.getElementById('hintbox').innerHTML = '';
+  curAmounts();
+  examSync = buildMixers(document.getElementById('mixers'), curAmounts, updateExam);
+  examSync();
+  renderDoneBar();
+  updateExam();
+}
+
+function renderAll(){
+  renderProblem();
+}
+
+/* ---------- 이벤트 ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('active', x===b));
+    ['exam','sim','practice','quiz','tips'].forEach(t=>{
+      document.getElementById('tab-'+t).hidden = (t !== b.dataset.tab);
+    });
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+});
+
+document.getElementById('btnJoin').addEventListener('click', ()=>{
+  joined = !joined;
+  document.getElementById('compare').classList.toggle('joined', joined);
+  document.getElementById('btnJoin').classList.toggle('on', joined);
+  document.getElementById('btnJoin').textContent = joined ? '↔ 나란히 보기' : '↔ 붙여 보기';
+});
+document.getElementById('btnTargetOnly').addEventListener('click', ()=>{
+  targetOnly = !targetOnly;
+  document.querySelector('.compare .swatch-wrap:nth-child(2)').style.display = targetOnly ? 'none' : '';
+  document.querySelector('.compare').style.gridTemplateColumns = targetOnly ? '1fr' : '1fr 1fr';
+  document.getElementById('btnTargetOnly').classList.toggle('on', targetOnly);
+});
+document.getElementById('btnHint').addEventListener('click', ()=>{
+  const box = document.getElementById('hintbox');
+  if (!box.hidden && box.dataset.mode === 'hint'){ box.hidden = true; box.dataset.mode=''; return; }
+  box.innerHTML = hintHTML(); box.dataset.mode='hint'; box.hidden = false;
+});
+document.getElementById('btnAnswer').addEventListener('click', ()=>{
+  const box = document.getElementById('hintbox');
+  if (!box.hidden && box.dataset.mode === 'answer'){ box.hidden = true; box.dataset.mode=''; return; }
+  box.innerHTML = answerHTML(); box.dataset.mode='answer'; box.hidden = false;
+  box.scrollIntoView({behavior:'smooth', block:'nearest'});
+});
+document.getElementById('btnReset').addEventListener('click', ()=>{
+  amounts[order[cur]] = {W:0,R:0,Y:0,B:0};
+  examSync && examSync();
+  updateExam();
+  document.getElementById('hintbox').hidden = true;
+  toast('초기화했습니다');
+});
+document.getElementById('btnSubmit').addEventListener('click', ()=>{
+  const p = curProblem();
+  const a = curAmounts();
+  const dE = dE76(labOf(a), p.lab);
+  const sc = Math.round(scoreOf(dE));
+  if (sc >= 95){
+    store.done[p.id] = sc; saveStore(); renderDoneBar();
+    toast('🎉 합격권! ' + sc + '% · 문제 ' + p.id + ' 완료');
+  } else if (sc >= 88){
+    toast('아직 양호 단계입니다 (' + sc + '%) · 힌트를 확인해 보세요');
+  } else {
+    toast('아직 재조색이 필요합니다 (' + sc + '%) · 밝기부터 맞춰 보세요');
+  }
+});
+document.getElementById('btnPrev').addEventListener('click', ()=>{
+  if (cur > 0){ cur--; store.cur=cur; saveStore(); renderAll(); window.scrollTo({top:0,behavior:'smooth'}); }
+});
+document.getElementById('btnNext').addEventListener('click', ()=>{
+  if (cur < PROBLEMS.length-1){ cur++; store.cur=cur; saveStore(); renderAll(); window.scrollTo({top:0,behavior:'smooth'}); }
+});
+document.getElementById('btnOrder').addEventListener('click', ()=>{
+  shuffle(); toast('문제 순서를 섞었습니다');
+});
+document.getElementById('btnSeq').addEventListener('click', ()=>{
+  const keepId = curProblem().id;
+  order = PROBLEMS.map((_,i)=>i);
+  cur = order.findIndex(i=>PROBLEMS[i].id === keepId);
+  if (cur < 0) cur = 0;
+  store.seq = order.slice(); store.order='seq'; store.cur = cur; saveStore();
+  renderAll(); toast('기본 순서로 돌아왔습니다');
+});
+
+let toastTimer = null;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2100);
+}
+
+/* 팁 탭 견본 */
+(function(){
+  const box = document.getElementById('tipSwatches');
+  PROBLEMS.forEach(p=>{
+    const d = document.createElement('div');
+    d.innerHTML = '<i style="background:' + p.hex + '"></i><span>' + p.name + '</span>';
+    box.appendChild(d);
+  });
+})();
+
+/* =========================================================
+   합판 공정 시뮬레이션
+   ========================================================= */
+const SIM_STORE = 'dojang-sim-v3';
+const DIMS = {
+  1:{a:[55,60,75,65], b:[60,70,65,55]},
+  2:{a:[60,70,80,50], b:[55,60,75,65]},
+  3:{a:[60,75,70,65], b:[60,70,65,55]},
+  4:{a:[55,70,75,60], b:[65,80,55,60]}
+};
+const CHARLIST = ['서울','인천','울산','광주','충남','강원'];
+const SAMPLEPOOL = [
+  {name:'밝은 레몬',   r:{W:26,R:0,Y:14,B:0}},
+  {name:'밝은 파랑',   r:{W:26,R:0,Y:0,B:14}},
+  {name:'무게있는 연두', r:{W:8,R:2,Y:14,B:3}},
+  {name:'민트그린',    r:{W:32,R:1,Y:4,B:9}},
+  {name:'살구·피치',   r:{W:46,R:10,Y:10,B:1}},
+  {name:'라벤더',      r:{W:10,R:2,Y:0,B:2}},
+  {name:'스카이블루',  r:{W:48,R:2,Y:1,B:10}},
+  {name:'웜베이지',    r:{W:60,R:5,Y:5,B:2}},
+  {name:'머스타드',    r:{W:8,R:6,Y:10,B:2}},
+  {name:'테라코타',    r:{W:10,R:15,Y:7,B:2}},
+  {name:'에메랄드',    r:{W:16,R:0,Y:7,B:11}},
+  {name:'페리윙클',    r:{W:24,R:5,Y:0,B:6}},
+  {name:'크림·버터',   r:{W:66,R:2,Y:8,B:0}},
+  {name:'플럼',        r:{W:6,R:12,Y:0,B:7}},
+  {name:'세이지',      r:{W:38,R:4,Y:8,B:5}},
+  {name:'웜그레이',    r:{W:20,R:9,Y:4,B:7}}
+];
+
+/* 단계 정의 */
+const SIM = [
+ { p:'과제1 · 합판 수성', pc:'t1', t:'① 바탕면 연마 (합판 전체)', st:{top:1,left:1,right:1,batten:1},
+   d:'합판은 위쪽·좌하단(문자·도형)·우하단(그라데이션)이 한 장입니다. 먼저 바탕을 정리합니다.',
+   o:[{t:'#120 연마지로 합판 전체(위·좌하단·우하단)와 각목 바탕면을 손으로 연마한다', ok:1},
+      {t:'#320 연마지로 바탕면을 곱게 연마한다', why:'#320은 상도면 연마용입니다. 바탕은 거친 #120으로 요철·이물질을 없앱니다.', tag:'감점'},
+      {t:'바인더(에멀전수지)를 먼저 한 번 칠한다', why:'중도는 연마 → 선 긋기 → 퍼티 → 연마 다음입니다. 순서를 건너뛰면 공정 누락으로 실격 사유입니다.', tag:'실격'},
+      {t:'바로 수성페인트 상도를 칠한다', why:'바탕 연마와 퍼티 없이 상도를 칠하면 도막이 뜨고 공정 누락입니다.', tag:'실격'}],
+   ok:'바탕 연마 완료. 먼지를 털어낸 뒤 연필로 도면 치수 분할선을 긋습니다. 첫 연마가 끝나면 합판 ①부분에 비번호를 기입합니다.' },
+
+ { p:'과제1 · 합판 수성', pc:'t1', t:'② 선 긋기 · 치수 분할선 제도', st:{top:2,left:2,right:2,batten:2},
+   d:'연마한 바탕 위에 도면 치수대로 가~라(세로)·마~사(가로) 분할선과 문자·도형 자리를 긋습니다.',
+   o:[{t:'연필로 도면 치수(가~라·마~사) 분할선과 계단 단차, 문자 135×100·도형 자리, 공정 경계선을 긋는다', ok:1},
+      {t:'퍼티를 먼저 바르고 나중에 선을 긋는다', why:'퍼티를 바르면 바탕이 가려져 치수를 옮길 수 없습니다. 선 긋기는 바탕 연마 직후입니다.', tag:'감점'},
+      {t:'볼펜이나 매직으로 긋는다', why:'도막 위에 남아 상도를 마쳐도 비칩니다. 연필로 가늘게 긋습니다.', tag:'감점'},
+      {t:'선을 긋지 않고 감으로 칠한다', why:'계단 단차·문자 자리·1/3 구역은 도면 치수대로 그어야 ±5mm 안에 맞출 수 있습니다.', tag:'감점'}],
+   ok:'치수 분할선 완료. 이 선이 계단 단차와 상도 경계, 문자·도형 자리의 기준이 됩니다.' },
+
+ { p:'과제1 · 합판 수성', pc:'t1', t:'③ 퍼티 작업 (합판 전체)', st:{top:3,left:3,right:3},
+   d:'퍼티로 합판 면의 요철을 메웁니다. 위쪽만이 아니라 좌하단·우하단도 같은 합판입니다.',
+   o:[{t:'퍼티제(핸디코트)에 물을 섞어 주걱으로 1회, 바닥면이 보이지 않을 두께로 바른다', ok:1},
+      {t:'수성페인트를 섞어 퍼티로 쓴다', why:'공개문제에 "퍼티제로 작업(수성페인트 사용불가)"이라고 못박혀 있습니다.', tag:'실격'},
+      {t:'두껍게 여러 번 발라 평탄을 만든다', why:'주걱으로 1회. 두껍게 바르면 건조가 늦어 6시간 안에 끝나지 않습니다.', tag:'감점'},
+      {t:'붓으로 얇게 칠한다', why:'퍼티는 주걱으로 1회칠입니다. 붓칠은 중도(바인더)부터.', tag:'감점'}],
+   ok:'퍼티 완료. 마르는 동안 문자 도안을 작도하거나 조색을 미리 준비하면 시간을 법니다. 건조 후 중간채점입니다.' },
+
+ { p:'중간채점', pc:'t6', t:'④ 퍼티 중간 채점', st:{scored:true},
+   d:'퍼티가 건조되면 다음 공정 전에 반드시 거쳐야 하는 절차가 있습니다.',
+   o:[{t:'손을 들어 감독위원에게 퍼티 작업 중간 채점을 받는다', ok:1},
+      {t:'바로 퍼티면 연마로 넘어간다', why:'퍼티는 중간 채점 대상입니다. 채점 전에 연마해 버리면 그 상태를 확인받지 못합니다.', tag:'실격'},
+      {t:'채점은 마지막 제출 때 한 번에 받는다', why:'공개문제: 퍼티면 건조작업이 끝나면(건조 중에도 가능) 중간 채점을 받고 작업합니다.', tag:'실격'},
+      {t:'물을 한 번 더 발라 광을 낸다', why:'물을 더하면 건조만 늘어납니다. 퍼티는 건조가 시간을 잡아먹습니다.', tag:'감점'}],
+   ok:'중간 채점 완료(도장에 표시). 합판과 각목의 퍼티 모두 해당됩니다.' },
+
+ { p:'과제1 · 합판 수성', pc:'t1', t:'⑤ 퍼티면 재연마 · #220', st:{top:4,left:4,right:4},
+   d:'퍼티를 갈아 평평하게 만듭니다. 합판 전체를 같은 번호로 갑니다.',
+   o:[{t:'#220 연마지로 합판 전체의 퍼티면을 손 연마한다', ok:1},
+      {t:'#120으로 거칠게 연마한다', why:'#120은 바탕용. 퍼티면은 #220으로 고르게.', tag:'감점'},
+      {t:'연마하지 않고 바로 바인더를 칠한다', why:'퍼티면 재연마가 빠지면 평활도가 떨어지고 공정 누락입니다.', tag:'실격'},
+      {t:'그라데이션을 먼저 칠한다', why:'그라데이션은 과제1 중도 작업 후에 실시합니다.', tag:'실격'}],
+   ok:'퍼티면 재연마 완료. 연마로 지워진 연필선을 다시 그어 두고 중도로 넘어갑니다.' },
+
+ { p:'과제1 · 합판 수성', pc:'t1', t:'⑥ 단차 경계선 다시 긋기', st:{top:5,left:5,right:5},
+   d:'재연마로 흐려진 경계선을 다시 그어야 중도·상도 경계가 흐트러지지 않습니다.',
+   o:[{t:'연필로 가~라·마~사 계단 단차 경계선과 구역 경계를 다시 긋는다', ok:1},
+      {t:'한 번 그었으니 다시 그을 필요 없다', why:'#220 연마로 연필선이 거의 지워집니다. 상도 경계가 흐려지면 감점입니다.', tag:'감점'},
+      {t:'테이프로 경계를 막아 둔다', why:'테이프는 퍼티 작업 외 사용 금지입니다(과제3 트레이싱지 고정만 예외).', tag:'실격'},
+      {t:'손으로 눌러 자국만 낸다', why:'눌린 자국은 도막 위에서 보입니다. 연필로 가늘게 긋습니다.', tag:'감점'}],
+   ok:'경계선 재긋기 완료. 이제 중도입니다.' },
+
+ { p:'과제1 · 합판 수성', pc:'t1', t:'⑦ 중도 · 에멀전수지(바인더)', st:{top:6,left:6,right:6},
+   d:'합판 전체의 중도입니다. 각목의 중도와 재료가 다릅니다.',
+   o:[{t:'에멀전수지(바인더)를 붓으로 합판 전체에 1회 칠한다', ok:1},
+      {t:'래커서페이서를 칠한다', why:'래커서페이서는 각목(과제2)의 중도입니다. 합판은 수성 바인더.', tag:'실격'},
+      {t:'수성페인트 상도를 1회 칠한다', why:'중도를 건너뛰면 도장 순서·횟수 위반입니다.', tag:'실격'},
+      {t:'아무것도 칠하지 않고 건조만 시킨다', why:'중도 누락은 공정 누락입니다.', tag:'실격'}],
+   ok:'중도 완료. 이 직후가 그라데이션을 넣을 자리입니다.' },
+
+ { p:'과제5 · 그라데이션', pc:'t5', t:'⑧ 1/3 등분점 · 대각선 띠 선 긋기', st:{right:7},
+   d:'중도 후, 우하단 300×450mm 영역에 가로·세로 1/3 등분점을 잡고, 그 점을 이용해 45° 대각선 띠를 그은 다음 띠 안을 세로 6등분합니다.',
+   o:[{t:'1/3 등분점을 잡아 45° 대각선 띠를 긋고, 띠 안을 세로 6등분(1~6번)한다', ok:1},
+      {t:'가로·세로 1/3 격자로 3×3 바둑판 9칸을 만든다', why:'실제 도면은 9칸 바둑판이 아닙니다. 1/3 등분점으로 그은 대각선 띠 안을 세로 6등분한 6구역입니다.', tag:'실격'},
+      {t:'선을 긋지 않고 눈대중으로 칠한다', why:'1/3 등간격(오차범위 적용 제외)을 크게 벗어나면 채점 제외될 수 있습니다.', tag:'실격'},
+      {t:'상도 2차까지 끝낸 뒤 마지막에 긋는다', why:'그라데이션은 과제1 중도작업 후에 실시합니다. 순서를 바꾸면 위반입니다.', tag:'실격'}],
+   ok:'대각선 띠 · 세로 6등분 완료. 1~6번마다 쓸 컵을 미리 정해 두면 색이 섞이지 않습니다.' },
+
+ { p:'과제5 · 그라데이션', pc:'t5', t:'⑨ 그라데이션 도장 (6단계 조색)', st:{right:8},
+   d:'대각선 띠 안의 1~6번 구역을 1번(백색)에서 6번(흑색)으로 단계별로 칠합니다.',
+   o:[{t:'흰색→흑색 6단계를 컵에 각각 조색해 1→6번 순서대로 칠한다', ok:1},
+      {t:'한 컵의 색을 붓에 물을 묻혀 옅게 펴 바른다', why:'단계별로 조색한 컵을 써야 합니다. 페인트가 섞이면 그 자체가 실격 기준입니다.', tag:'실격'},
+      {t:'한 구역씩 붙여 칠해 경계를 부드럽게 만든다', why:'경계에서 페인트가 섞이면 실격 기준입니다. 한 구역씩 띄워 칠하고 마른 뒤 채웁니다.', tag:'실격'},
+      {t:'6개 구역을 모두 같은 색으로 칠한다', why:'1번(백색) → 6번(흑색)으로 한 단계씩 진해져야 합니다.', tag:'실격'}],
+   ok:'그라데이션 완료. 컵 1~6번 순서를 적어 두고, 구역을 띄워 칠해 색이 섞이지 않게 합니다.' },
+
+ { p:'과제1 · 합판 수성', pc:'t1', t:'⑩ 상도 1차 (조색)', st:{top:7,left:7},
+   d:'지정색으로 조색한 수성페인트를 칠합니다. 위쪽과 좌하단이 이어지는 한 면입니다.',
+   o:[{t:'지정색으로 조색한 수성페인트를 합판 전체(그라데이션 영역 제외)에 붓으로 1회 칠한다', ok:1},
+      {t:'유색래커로 칠한다', why:'합판은 수성페인트, 래커는 각목(과제2)입니다. 도료를 바꾸면 실격입니다.', tag:'실격'},
+      {t:'2회분을 한 번에 두껍게 칠해 횟수를 줄인다', why:'요구 도장 횟수 미만은 실격입니다. 1차 → 연마 → 2차를 각각 합니다.', tag:'실격'},
+      {t:'좌하단 문자·도형 자리는 나중에 따로 칠한다', why:'좌하단도 같은 합판입니다. 상도를 마친 면 위에 문자·도형이 올라갑니다.', tag:'감점'}],
+   ok:'상도 1차 완료. 각목에 접하는 부분을 비워 두면 그 자체로 실격입니다(5mm 기준).' },
+
+ { p:'과제1 · 합판 수성', pc:'t1', t:'⑪ 상도면 연마 · #320', st:{top:8,left:8},
+   d:'상도 1차와 2차 사이의 손 연마입니다.',
+   o:[{t:'#320 연마지로 상도 1차면을 손 연마한다', ok:1},
+      {t:'#120으로 연마한다', why:'너무 거칠어 도막이 벗겨집니다. 상도면은 #320.', tag:'감점'},
+      {t:'연마 없이 바로 2차를 칠한다', why:'1차와 2차 사이 손연마가 공정입니다. 빠지면 공정 누락입니다.', tag:'실격'},
+      {t:'물을 뿌려 걸레로 닦는다', why:'물은 수성 도막을 상하게 합니다. 연마지로 가볍게.', tag:'감점'}],
+   ok:'상도면 연마 완료. 가볍게, 도막이 벗겨질 만큼 세게 하지 않습니다.' },
+
+ { p:'과제1 · 합판 수성', pc:'t1', t:'⑫ 상도 2차', st:{top:9,left:9},
+   d:'합판의 마지막 상도입니다.',
+   o:[{t:'같은 지정색 수성페인트로 합판 전체에 2차를 1회 칠한다', ok:1},
+      {t:'2차는 색을 바꿔 칠한다', why:'지정색과 현저히 다르면 실격입니다.', tag:'실격'},
+      {t:'2차를 생략한다', why:'도장 횟수 미만은 실격입니다.', tag:'실격'},
+      {t:'광택제를 섞어 광을 낸다', why:'지급재료 외 사용은 실격입니다.', tag:'실격'}],
+   ok:'합판 수성 공정 완료. 좌하단에는 이 면 위에 문자(과제3)와 도형(과제4)이 올라갑니다.' },
+
+ { p:'과제2 · 각목 래커', pc:'t2', t:'⑬ 각목 바탕 연마', st:{batten:1},
+   d:'각목은 합판과 별도 공정입니다.',
+   o:[{t:'#120 연마지로 각목 바탕면을 손 연마한다', ok:1},
+      {t:'합판과 함께 했으니 생략한다', why:'각목도 별도 공정입니다. 누락은 감점입니다.', tag:'실격'},
+      {t:'#320으로 곱게 연마한다', why:'바탕은 #120. #320은 상도면용.', tag:'감점'},
+      {t:'물티슈로 닦아 먼지만 제거한다', why:'연마 공정 자체가 필요합니다.', tag:'실격'}],
+   ok:'각목 바탕 연마 완료. 모서리를 과하게 깎지 않도록 힘을 조절합니다.' },
+
+ { p:'과제2 · 각목 래커', pc:'t2', t:'⑭ 각목 A~E 경계선 긋기', st:{batten:2},
+   d:'각목도 도면 치수대로 칸 경계를 그어 두고 작업합니다.',
+   o:[{t:'연필로 각목의 A~E 칸 경계와 도면 치수를 그어 둔다', ok:1},
+      {t:'각목은 좁아서 선을 긋지 않아도 된다', why:'치수 ±5mm는 각목에도 적용됩니다. 경계를 그어 두지 않으면 나중에 맞출 수 없습니다.', tag:'감점'},
+      {t:'테이프로 칸을 나눈다', why:'테이프는 퍼티 작업 외 사용 금지입니다.', tag:'실격'},
+      {t:'퍼티를 바른 뒤에 긋는다', why:'퍼티가 바탕을 덮어 치수를 옮길 수 없습니다. 연마 직후에 긋습니다.', tag:'감점'}],
+   ok:'각목 치수선 완료.' },
+
+ { p:'과제2 · 각목 래커', pc:'t2', t:'⑮ 각목 퍼티', st:{batten:3},
+   d:'각목도 퍼티를 바릅니다.',
+   o:[{t:'퍼티제를 주걱으로 1회, 각목 면이 보이지 않게 바른다', ok:1},
+      {t:'래커서페이서를 퍼티 대신 바른다', why:'서페이서는 중도입니다. 퍼티는 퍼티제로.', tag:'실격'},
+      {t:'붓으로 얇게 칠한다', why:'퍼티는 주걱 1회칠.', tag:'감점'},
+      {t:'합판 퍼티에 묻어 있으니 그대로 둔다', why:'각목 퍼티도 공정입니다.', tag:'실격'}],
+   ok:'각목 퍼티 완료. 여기서도 건조 후 중간 채점 대상입니다.' },
+
+ { p:'과제2 · 각목 래커', pc:'t2', t:'⑯ 각목 퍼티면 재연마 · #220', st:{batten:4},
+   d:'퍼티를 갈아 래커가 앉을 면을 만듭니다.',
+   o:[{t:'#220 연마지로 각목 퍼티면을 손 연마한다', ok:1},
+      {t:'#120으로 연마한다', why:'#120은 바탕용.', tag:'감점'},
+      {t:'연마 없이 서페이서를 칠한다', why:'퍼티면 재연마 누락은 공정 누락입니다.', tag:'실격'},
+      {t:'합판과 같이 연마한 것으로 본다', why:'각목은 별도 공정입니다.', tag:'실격'}],
+   ok:'각목 퍼티면 연마 완료.' },
+
+ { p:'과제2 · 각목 래커', pc:'t2', t:'⑰ 각목 중도 · 래커서페이서', st:{batten:5},
+   d:'각목의 중도는 래커 계열입니다.',
+   o:[{t:'래커서페이서를 붓으로 1회 칠한다', ok:1},
+      {t:'에멀전수지(바인더)를 칠한다', why:'바인더는 합판(수성) 중도입니다. 각목은 래커서페이서.', tag:'실격'},
+      {t:'래커신나만 칠한다', why:'신나는 희석제입니다. 서페이서를 칠해야 합니다.', tag:'실격'},
+      {t:'에나멜 흑색을 칠한다', why:'에나멜 흑색은 과제4 도형용입니다.', tag:'실격'}],
+   ok:'래커서페이서 완료. 각목은 세워서 칠하면 흐름을 줄일 수 있습니다.' },
+
+ { p:'과제2 · 각목 래커', pc:'t2', t:'⑱ 각목 상도 1차 (조색)', st:{batten:6},
+   d:'각목은 유색래커로 지정색을 냅니다.',
+   o:[{t:'지정색으로 조색한 유색래커를 붓으로 1회 칠한다', ok:1},
+      {t:'수성페인트로 칠한다', why:'각목은 유색래커입니다. 수성/유성을 바꾸면 실격입니다.', tag:'실격'},
+      {t:'검정 에나멜로 칠한다', why:'에나멜 흑색은 도형(과제4).', tag:'실격'},
+      {t:'래커신나로 희석해 두껍게 한 번에 칠한다', why:'한 번에 두껍게 칠하면 흘러내림 감점입니다. 신나로 희석하되 얇게 1회.', tag:'감점'}],
+   ok:'각목 상도 1차 완료. 유색래커는 래커신나로 희석합니다(수성은 물).' },
+
+ { p:'과제2 · 각목 래커', pc:'t2', t:'⑲ 각목 상도면 연마 · #320', st:{batten:7},
+   d:'각목 1차와 2차 사이 연마입니다.',
+   o:[{t:'#320 연마지로 각목 상도면을 손 연마한다', ok:1},
+      {t:'연마하지 않고 바로 2차를 칠한다', why:'공정 누락입니다. 상도 2차는 #320 연마 뒤에 칠합니다.', tag:'실격'},
+      {t:'#120으로 거칠게 민다', why:'도막이 벗겨집니다.', tag:'감점'},
+      {t:'신나로 닦아낸다', why:'신나는 도막을 녹입니다.', tag:'감점'}],
+   ok:'각목 상도면 연마 완료. 이제 2차 도장입니다.' },
+
+ { p:'과제2 · 각목 래커', pc:'t2', t:'⑳ 각목 상도 2차', st:{batten:8},
+   d:'각목의 마지막 상도입니다.',
+   o:[{t:'같은 지정색 유색래커로 2차를 1회 칠한다', ok:1},
+      {t:'2차는 생략한다', why:'도장 횟수 미만은 실격입니다.', tag:'실격'},
+      {t:'광택을 위해 에나멜을 덧칠한다', why:'지정 도료·횟수를 벗어납니다.', tag:'실격'},
+      {t:'색을 조금 진하게 바꿔 칠한다', why:'지정색과 달라지면 실격입니다.', tag:'실격'}],
+   ok:'과제1·2의 공정이 모두 끝났습니다. 이제 문자와 도형입니다.' },
+
+ { p:'과제3 · 문자', pc:'t3', t:'㉑ 문자 135×100 작도', st:{left:10},
+   d:'상도 마무리 후, 지정 문자를 작도합니다.',
+   o:[{t:'감독위원이 사인한 A4 모눈 트레이싱지를 135×100mm 범위에 맞춰 작도하고, 테이프는 종이 고정에만 쓴다', ok:1},
+      {t:'테이프로 글자 경계를 마스킹해 칠한다', why:'퍼티 외 테이프 사용은 실격입니다(과제3은 트레이싱지 고정만 예외).', tag:'실격'},
+      {t:'도형처럼 트레이싱지 없이 직접 작도한다', why:'문자는 모눈 트레이싱지를 쓰고, 도형은 반대로 보조재 사용 불가입니다.', tag:'감점'},
+      {t:'글자를 박스보다 작게, 여백을 두고 그린다', why:'범위 안의 외곽으로 최대한 크게. 배치·크기는 135×100mm 기준으로 평가합니다.', tag:'감점'}],
+   ok:'문자 작도 완료. 네 면이 135×100mm 박스에 한 번은 닿도록 크게 잡습니다.' },
+
+ { p:'과제3 · 문자', pc:'t3', t:'㉒ 문자 도장 (수성)', st:{left:11},
+   d:'문자는 어떤 도료로 칠할까요?',
+   o:[{t:'지정색 수성페인트로 칠하고 보조선이 보이지 않게 마무리한다', ok:1},
+      {t:'에나멜 흑색으로 칠한다', why:'문자는 수성페인트, 에나멜 흑색은 도형(과제4)입니다. 바꾸면 실격입니다.', tag:'실격'},
+      {t:'유색래커로 칠한다', why:'래커는 각목(과제2)용입니다.', tag:'실격'},
+      {t:'테이프로 글자 테두리를 잡고 칠한다', why:'테이프 사용은 실격입니다(종이 고정만 예외).', tag:'실격'}],
+   ok:'문자 도장 완료. 보조선(연필선)은 보이지 않아야 합니다.' },
+
+ { p:'과제4 · 도형', pc:'t4', t:'㉓ 도형 작도선 긋기', st:{left:12},
+   d:'도형은 트레이싱지 규칙이 문자와 반대입니다.',
+   o:[{t:'보조재 없이 자와 컴퍼스로, 도면 치수대로 도형을 직접 제도한다', ok:1},
+      {t:'트레이싱지로 본떠 작도한다', why:'과제4는 트레이싱지를 보조재로 사용할 수 없습니다.', tag:'실격'},
+      {t:'연필 없이 바로 에나멜로 그린다', why:'먼저 연필로 제도하고, 선 위를 도장합니다.', tag:'감점'},
+      {t:'치수가 5mm쯤 어긋나도 눈에 띄지 않으니 그대로 둔다', why:'도면 치수와 ±5mm 이상 차이는 실격입니다(합계 치수 포함).', tag:'실격'}],
+   ok:'도형 제도 완료. 연필선은 도장 후 보이지 않아야 합니다.' },
+
+ { p:'과제4 · 도형', pc:'t4', t:'㉔ 도형 도장 (에나멜 흑색)', st:{left:13},
+   d:'제도한 도형을 에나멜 흑색으로 칠합니다.',
+   o:[{t:'에나멜 흑색으로 1회 도장한다', ok:1},
+      {t:'에나멜 대신 래커 흑색으로 칠한다', why:'과제4는 에나멜 흑색입니다. 래커로 바꾸면 실격입니다.', tag:'실격'},
+      {t:'수성페인트 흑색으로 칠한다', why:'과제4는 에나멜 흑색입니다.', tag:'실격'},
+      {t:'두껍게 여러 번 칠해 광을 낸다', why:'에나멜 흑색은 유광이라 두껍게 칠하면 흐름이 생깁니다. 1회 도장.', tag:'감점'}],
+   ok:'도형 도장 완료. 에나멜 흑색은 유광이라 두껍게 칠하면 흐름이 생깁니다.' },
+
+ { p:'마무리', pc:'t6', t:'㉕ 제출과 정리', st:{},
+   d:'모든 작업이 끝났습니다. 마지막 절차입니다.',
+   o:[{t:'작품과 모눈 트레이싱지, 사용한 연마지를 지정 장소에 제출하고 작업대를 정리한다', ok:1},
+      {t:'작품만 제출하고 나머지는 버린다', why:'작품·모눈트레이싱지·연마지를 함께 제출합니다.', tag:'감점'},
+      {t:'문자 고정용 테이프를 붙인 채 제출한다', why:'보조선·테이프가 보이면 안 됩니다. 제거하고 제출하세요.', tag:'감점'},
+      {t:'남은 지급 도료를 챙겨 나간다', why:'지급재료는 시험 종료 후 지급하지 않습니다(가져갈 수 없음).', tag:'감점'}],
+   ok:'수고했습니다. 제출 전에 도면 치수 ±5mm, 테이프·보조선 잔여, 도장 횟수를 한 번 더 확인하세요.' }
+];
+
+/* 단계별 보드 상태 (앞 단계 상태에 누적) */
+const STEP_STATE = [{}];
+SIM.forEach(s => STEP_STATE.push(Object.assign({}, STEP_STATE[STEP_STATE.length - 1], s.st || {})));
+
+const SIM_LABELS = ['①연마','②퍼티','③퍼티연마','④중도','⑤상도'];
+
+let sim = {step:0, miss:0, flags:{}, sheet:null, order:[]};
+function simLoad(){
+  try{
+    const raw = localStorage.getItem(SIM_STORE);
+    if (raw){
+      const s = JSON.parse(raw);
+      if (s && typeof s.step === 'number' && s.sheet) sim = Object.assign(sim, s);
+    }
+  }catch(e){}
+  if (!sim.flags) sim.flags = {};
+  if (!sim.sheet) sim.sheet = makeSheet();
+}
+function simSave(){
+  try{ localStorage.setItem(SIM_STORE, JSON.stringify(sim)); }catch(e){}
+}
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function makeSheet(){
+  const pool = SAMPLEPOOL.slice();
+  const picks = [];
+  while (picks.length < 3 && pool.length){
+    const i = Math.floor(Math.random()*pool.length);
+    picks.push(pool.splice(i,1)[0]);
+  }
+  return {
+    dim: 1 + Math.floor(Math.random()*4),
+    char: CHARLIST[Math.floor(Math.random()*CHARLIST.length)],
+    shape: 1 + Math.floor(Math.random()*4),
+    colors: picks.map(s=>({name:s.name, r:s.r, hex:hexOf(labOf(s.r))}))
+  };
+}
+function sheetColor(i){
+  const c = sim.sheet.colors[i] || sim.sheet.colors[0];
+  return c ? c.hex : '#dddddd';
+}
+
+/* ---------- T자 도장판 SVG (두 모드 공용) ---------- */
+function boardSVG(pre){
+  const grain = `url(#${pre}grain)`, rough = `url(#${pre}rough)`, brush = `url(#${pre}brush)`,
+        sheen = `url(#${pre}sheen)`, grad = `url(#${pre}grad)`;
+  const X = 60, Y = 60, W = 600, H = 900;
+  const hbY = 427.5, hbH = 45, hbBot = hbY + hbH;      // 가로 각재: y 427.5 ~ 472.5 (중심 450)
+  const vbW = 45, vbX = X + W / 2 - vbW / 2;           // 세로 각재: x 337.5 ~ 382.5 (중심 360)
+  const lowY = hbBot, lowH = Y + H - lowY;             // 472.5 ~ 960
+  const leftW = vbX - X, rightX = vbX + vbW, rightW = X + W - rightX;
+  const topH = hbY - Y, band = topH / 5;
+  const TM = 10;                                       // 각재 터치 여유(합판과의 경계)
+
+  const bands = [0, 1, 2, 3, 4].map(i =>
+    `<rect x="${X}" y="${Y + band * i}" width="${W - i * 60}" height="${band}" fill="#ffffff" opacity="${(0.05 + i * 0.04).toFixed(2)}"/>`).join('');
+  const bandLines = [0, 1, 2, 3, 4].map(i =>
+    `<rect x="${X}" y="${Y + band * i}" width="${W - i * 60}" height="${band}"/>`).join('');
+  const badges = [0, 1, 2, 3, 4].map(i => {
+    const cy = Y + band * (i + 0.5);
+    return `<circle data-k="tbc${i}" cx="88" cy="${cy}" r="19" fill="#fffdf8" stroke="#a8875a"/>` +
+           `<text data-k="tbt${i}" x="88" y="${cy + 8}" fill="#6b6459" font-size="24">${i + 1}</text>`;
+  }).join('');
+  const batBadges = ['A', 'B', 'C', 'D', 'E'].map((L, i) => {
+    const cx = [110, 200, 290, 450, 555][i];
+    return `<circle data-k="bdc${i}" cx="${cx}" cy="${hbY + 22.5}" r="17" fill="#fffdf8" stroke="#8f6f42"/>` +
+           `<text data-k="bdt${i}" x="${cx}" y="${hbY + 28}" fill="#6b6459" font-size="19">${L}</text>`;
+  }).join('');
+  const HB = attr => `<rect x="${X}" y="${hbY}" width="${W}" height="${hbH}" ${attr}/>`;
+  const VB = attr => `<rect x="${vbX}" y="${lowY}" width="${vbW}" height="${lowH}" ${attr}/>`;
+
+  /* ===== 선 긋기(제도) 연필선 : 합판 치수 분할선 · 문자·도형 자리 · 1/3 등분점·대각선 ===== */
+  const PEN = '#4b443a';
+  const pen = (x1, y1, x2, y2, o, w = 1.7) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${PEN}" stroke-width="${w}" stroke-opacity="${o}" stroke-linecap="round"/>`;
+  const penDash = (x1, y1, x2, y2, o, w = 1.3) =>
+    `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${PEN}" stroke-width="${w}" stroke-opacity="${o}" stroke-dasharray="7 6" stroke-linecap="round"/>`;
+  const penRect = (x, y, w, h, o) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="${PEN}" stroke-width="1.6" stroke-opacity="${o}"/>`;
+  const penTxt = (x, y, t, size = 16, anchor = 'middle') =>
+    `<text x="${x}" y="${y}" text-anchor="${anchor}" font-size="${size}" font-weight="700" fill="${PEN}">${t}</text>`;
+
+  /* 위쪽 합판 : 가~라(가로 분할선) · 마~사(계단 단차선) */
+  const DL = ['가', '나', '다', '라'], SL = ['마', '바', '사', '아'];
+  const penTop = [1, 2, 3, 4].map(i => {
+    const y = Y + band * i, xe = X + W - 60 * i;
+    return pen(X, y, xe, y, .95) + penTxt(X + 13, y - 6, DL[i - 1], 16, 'start') + penTxt(xe - 13, y + 21, SL[i - 1], 16, 'end');
+  }).join('') + [1, 2, 3, 4].map(i => {
+    const x = X + W - 60 * i;
+    return pen(x, Y + band * i, x, Y + band * (i + 1), .75, 1.4);
+  }).join('');
+  /* 좌하단 : 문자 135×100 자리 · 도형 자리 + 중심선 */
+  const penLeft = penRect(85, 526, 135, 100, .9) + penRect(80, 674, 150, 133.4, .9)
+    + penDash(152.5, 512, 152.5, 640, .45) + penDash(68, 576, 232, 576, .45) + penDash(155, 660, 155, 816, .45);
+  /* 우하단 : 그라데이션 구역 경계 */
+  const penRight = penRect(398, 522, 245, 378, .9);
+  /* 각재 : A~E 칸 경계 */
+  const penBat = [155, 245, 370, 502.5].map(x => pen(x, hbY, x, hbY + hbH, .85, 1.5)).join('');
+
+  /* ---------- 과제5 그라데이션 : 공개문제 6-5 도면 (300 × 450) ----------
+     1/3 등분점을 이용해 그은 45° 대각선 띠(왼아래 모서리 ↔ 오른쪽 1/3점,
+     왼쪽 1/3점 ↔ 오른위 모서리) 안을 세로 6등분(1~6번)해 백색 → 흑색으로 칠한다. */
+  const GX = 398, GY = 522, GW = 245, GH = 378;
+  const gX = mm => GX + GW * mm / 300;              // 가로 0~300mm → x
+  const gY = mm => GY + GH * mm / 450;              // 세로 0~450mm(위가 0) → y
+  const gTop = mm => 300 - mm, gBot = mm => 450 - mm;   // 45° 경계선 (1/3점 지남)
+  const gPt = (x, y) => `${gX(x).toFixed(2)},${gY(y).toFixed(2)}`;
+  const gStrip = i => `${gPt(i * 50, gTop(i * 50))} ${gPt(i * 50 + 50, gTop(i * 50 + 50))} ` +
+                      `${gPt(i * 50 + 50, gBot(i * 50 + 50))} ${gPt(i * 50, gBot(i * 50))}`;
+  const gBand = `${gPt(0, 300)} ${gPt(300, 0)} ${gPt(300, 150)} ${gPt(0, 450)}`;
+  /* 어두운 면 위에서도 보이도록 흰 테를 깔고 긋는다 */
+  const gLine = (x1, y1, x2, y2, w, op, dash) => {
+    const ln = `x1="${gX(x1).toFixed(2)}" y1="${gY(y1).toFixed(2)}" x2="${gX(x2).toFixed(2)}" y2="${gY(y2).toFixed(2)}"`;
+    return `<line ${ln} stroke="#ffffff" stroke-width="${(w + 2.4).toFixed(1)}" stroke-opacity=".55" stroke-linecap="round"/>` +
+           `<line ${ln} stroke="#2f2b25" stroke-width="${w}" stroke-opacity="${op}"` +
+           (dash ? ` stroke-dasharray="${dash}"` : '') + ` stroke-linecap="round"/>`;
+  };
+  /* 1/3 등분점 : 구역 가장자리에 눈금을 찍고 안쪽으로 짧은 점선만 긋는다 */
+  const gThird = [
+    gLine(100, 0, 100, 15, 1.4, .85, ''), gLine(100, 15, 100, 46, 1, .45, '3 6'),
+    gLine(200, 0, 200, 15, 1.4, .85, ''), gLine(200, 15, 200, 46, 1, .45, '3 6'),
+    gLine(100, 435, 100, 450, 1.4, .85, ''), gLine(100, 404, 100, 435, 1, .45, '3 6'),
+    gLine(200, 435, 200, 450, 1.4, .85, ''), gLine(200, 404, 200, 435, 1, .45, '3 6'),
+    gLine(0, 150, 15, 150, 1.4, .85, ''), gLine(15, 150, 46, 150, 1, .45, '3 6'),
+    gLine(0, 300, 15, 300, 1.4, .85, ''), gLine(15, 300, 46, 300, 1, .45, '3 6'),
+    gLine(285, 150, 300, 150, 1.4, .85, ''), gLine(254, 150, 285, 150, 1, .45, '3 6'),
+    gLine(285, 300, 300, 300, 1.4, .85, ''), gLine(254, 300, 285, 300, 1, .45, '3 6')
+  ].join('');
+  /* 대각선 경계 2줄 + 세로 6등분 5줄 */
+  const gDiag = [gLine(0, 300, 300, 0, 1.9, .95, ''), gLine(0, 450, 300, 150, 1.9, .95, '')].join('');
+  const gSplit = [1, 2, 3, 4, 5].map(i => gLine(i * 50, gTop(i * 50), i * 50, gBot(i * 50), 1.5, .9, '9 5')).join('');
+  const gNums = [0, 1, 2, 3, 4, 5].map(i => {
+    const cx = i * 50 + 25;
+    return `<text x="${gX(cx).toFixed(2)}" y="${(gY(375 - cx) + 7).toFixed(2)}" text-anchor="middle" font-size="17" font-weight="800" fill="#fffdf8" stroke="#2b2620" stroke-width="3.4" paint-order="stroke" pointer-events="none">${i + 1}</text>`;
+  }).join('');
+  const gWash = `<polygon points="${gBand}" fill="#3d5a8a" opacity=".07"/>`;
+  const grid = gWash + `<g data-k="gThird">${gThird}</g><g data-k="gDiag">${gDiag}</g>` +
+               `<g data-k="gSplit">${gSplit}</g><g data-k="gNums">${gNums}</g>`;
+  /* 그라데이션 6구역 : 직접 조색한 컵으로 1~6번을 하나씩 칠한다 */
+  const cellsArt = [0, 1, 2, 3, 4, 5].map(i => `<polygon data-k="gc${i}" points="${gStrip(i)}" fill="none"/>`).join('');
+  /* 완성 미리보기 : 6단계 목표 명도를 그대로 보여 준다 (컵 1~6 = 흑 0~100%) */
+  const gPreview = [0, 1, 2, 3, 4, 5].map(i => `<polygon points="${gStrip(i)}" fill="${grayHex(100 - 20 * i)}"/>`).join('');
+  const cellHits = [0, 1, 2, 3, 4, 5].map(i => `<polygon data-g="${i}" points="${gStrip(i)}" fill="transparent"/>`).join('');
+
+  return `
+  <svg viewBox="0 0 720 1020" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="T자 도장판 600×900 공정 도식">
+    <defs>
+      <pattern id="${pre}grain" width="120" height="240" patternUnits="userSpaceOnUse">
+        <rect width="120" height="240" fill="#ecd8ae"/>
+        <path d="M0 44 q30 -7 60 0 t60 0" stroke="#e2cb9c" stroke-width="1.2" fill="none"/>
+        <path d="M0 128 q34 6 64 0 t56 0" stroke="#e4cf9f" stroke-width="1" fill="none"/>
+        <path d="M0 200 q26 -5 56 0 t64 0" stroke="#e2cb9c" stroke-width="1.1" fill="none"/>
+      </pattern>
+      <pattern id="${pre}rough" width="8" height="8" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1" fill="#c9ab77" opacity=".55"/>
+        <circle cx="6" cy="5" r=".9" fill="#c3a470" opacity=".5"/>
+      </pattern>
+      <pattern id="${pre}brush" width="16" height="140" patternUnits="userSpaceOnUse">
+        <rect x="1" width="5" height="140" fill="#ffffff" opacity=".16"/>
+        <rect x="8" width="3" height="140" fill="#000000" opacity=".07"/>
+        <rect x="12" width="2" height="140" fill="#ffffff" opacity=".10"/>
+      </pattern>
+      <linearGradient id="${pre}sheen" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity=".38"/>
+        <stop offset=".45" stop-color="#ffffff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity=".2"/>
+      </linearGradient>
+      <linearGradient id="${pre}grad" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" stop-color="#fbfaf7"/><stop offset=".2" stop-color="#e3e1db"/>
+        <stop offset=".4" stop-color="#c2bfb8"/><stop offset=".6" stop-color="#948f88"/>
+        <stop offset=".8" stop-color="#5d5953"/><stop offset="1" stop-color="#1f1d1b"/>
+      </linearGradient>
+      <clipPath id="${pre}ct"><rect x="${X}" y="${Y}" width="${W}" height="${topH}"/></clipPath>
+      <clipPath id="${pre}cl"><rect x="${X}" y="${lowY}" width="${leftW}" height="${lowH}"/></clipPath>
+      <clipPath id="${pre}cr"><rect x="${rightX}" y="${lowY}" width="${rightW}" height="${lowH}"/></clipPath>
+      <clipPath id="${pre}cf"><rect x="${X}" y="${hbY}" width="${W}" height="${hbH}"/><rect x="${vbX}" y="${lowY}" width="${vbW}" height="${lowH}"/></clipPath>
+      <marker id="${pre}arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0,0 L10,5 L0,10 z" fill="#3a352e"/>
+      </marker>
+    </defs>
+
+    <!-- 외곽 합판 600×900 -->
+    <rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#e9d5aa"/>
+
+    <!-- ===== 좌하단 합판 (문자·도형) : 위쪽과 같은 바탕·중도·상도 ===== -->
+    <g clip-path="url(#${pre}cl)">
+      <rect x="${X}" y="${lowY}" width="${leftW}" height="${lowH}" fill="${grain}" data-k="leftGrain"/>
+      <rect x="${X}" y="${lowY}" width="${leftW}" height="${lowH}" fill="${rough}" data-k="leftRough" opacity=".9"/>
+      <rect x="${X}" y="${lowY}" width="${leftW}" height="${lowH}" fill="#fff6e6" data-k="leftSand" opacity="0"/>
+      <rect x="${X}" y="${lowY}" width="${leftW}" height="${lowH}" fill="#f1eee2" data-k="leftPutty" opacity="0"/>
+      <rect x="${X}" y="${lowY}" width="${leftW}" height="${lowH}" fill="#fbfaf6" data-k="leftBinder" opacity="0"/>
+      <rect x="${X}" y="${lowY}" width="${leftW}" height="${lowH}" fill="#dddddd" data-k="leftCoat1" opacity="0"/>
+      <rect x="${X}" y="${lowY}" width="${leftW}" height="${lowH}" fill="${brush}" data-k="leftStreak" opacity="0"/>
+      <rect x="${X}" y="${lowY}" width="${leftW}" height="${lowH}" fill="#dddddd" data-k="leftCoat2" opacity="0"/>
+      <rect x="${X}" y="${lowY}" width="${leftW}" height="${lowH}" fill="${sheen}" data-k="leftSheen" opacity="0"/>
+    </g>
+
+    <!-- ===== 우하단 합판 (그라데이션) : 바탕 → 퍼티 → 재연마 → 중도까지 같은 공정 ===== -->
+    <g clip-path="url(#${pre}cr)">
+      <rect x="${rightX}" y="${lowY}" width="${rightW}" height="${lowH}" fill="${grain}" data-k="rightGrain"/>
+      <rect x="${rightX}" y="${lowY}" width="${rightW}" height="${lowH}" fill="${rough}" data-k="rightRough" opacity=".9"/>
+      <rect x="${rightX}" y="${lowY}" width="${rightW}" height="${lowH}" fill="#fff6e6" data-k="rightSand" opacity="0"/>
+      <rect x="${rightX}" y="${lowY}" width="${rightW}" height="${lowH}" fill="#f1eee2" data-k="rightPutty" opacity="0"/>
+      <rect x="${rightX}" y="${lowY}" width="${rightW}" height="${lowH}" fill="#fbfaf6" data-k="rightBinder" opacity="0"/>
+      <rect x="${rightX}" y="${lowY}" width="${rightW}" height="${lowH}" fill="${sheen}" data-k="rightSheen" opacity="0"/>
+    </g>
+
+    <!-- ===== 위쪽 합판 · 과제1 수성 ===== -->
+    <g clip-path="url(#${pre}ct)">
+      <rect x="${X}" y="${Y}" width="${W}" height="${topH}" fill="${grain}" data-k="topGrain"/>
+      <rect x="${X}" y="${Y}" width="${W}" height="${topH}" fill="${rough}" data-k="topRough" opacity=".9"/>
+      <rect x="${X}" y="${Y}" width="${W}" height="${topH}" fill="#fff6e6" data-k="topSand" opacity="0"/>
+      <rect x="${X}" y="${Y}" width="${W}" height="${topH}" fill="#f1eee2" data-k="topPutty" opacity="0"/>
+      <rect x="${X}" y="${Y}" width="${W}" height="${topH}" fill="#fbfaf6" data-k="topBinder" opacity="0"/>
+      <rect x="${X}" y="${Y}" width="${W}" height="${topH}" fill="#dddddd" data-k="topCoat1" opacity="0"/>
+      <rect x="${X}" y="${Y}" width="${W}" height="${topH}" fill="${brush}" data-k="topStreak" opacity="0"/>
+      <rect x="${X}" y="${Y}" width="${W}" height="${topH}" fill="#dddddd" data-k="topCoat2" opacity="0"/>
+      <rect x="${X}" y="${Y}" width="${W}" height="${topH}" fill="${sheen}" data-k="topSheen" opacity="0"/>
+    </g>
+
+    <!-- ===== T자 미송각재 (가로 600 · 세로 450) ===== -->
+    <g clip-path="url(#${pre}cf)">
+      <g data-k="frBase" fill="#cfa877">${HB('')}${VB('')}</g>
+      <g data-k="frPutty" fill="#f1eee3" opacity="0">${HB('')}${VB('')}</g>
+      <g data-k="frCoat" fill="#dddddd" opacity="0">${HB('')}${VB('')}</g>
+      <g data-k="frStreak" fill="${brush}" opacity="0">${HB('')}${VB('')}</g>
+      <g data-k="frSheen" fill="${sheen}" opacity="0">${HB('')}${VB('')}</g>
+    </g>
+
+    <!-- ===== ①~⑤ 계단 단차 (위쪽 합판) ===== -->
+    <g pointer-events="none">${bands}</g>
+    <g data-k="bandGuide" stroke="#8b7355" stroke-width="1.1" fill="none" opacity=".7" stroke-dasharray="8 6" pointer-events="none">${bandLines}</g>
+    <g font-size="20" font-weight="800" text-anchor="middle" pointer-events="none">${badges}</g>
+    <text x="650" y="84" text-anchor="end" font-size="21" fill="#7a6f5e" pointer-events="none">과제1 · 합판 수성</text>
+
+    <!-- ===== 선 긋기(제도) 연필선 : 도구를 쓰면 나타난다 ===== -->
+    <g data-k="gLineTop" opacity="0" pointer-events="none">${penTop}</g>
+    <g data-k="gLineLeft" opacity="0" pointer-events="none">${penLeft}</g>
+    <g data-k="gLineRight" opacity="0" pointer-events="none">${penRight}</g>
+    <g data-k="gLineBat" opacity="0" pointer-events="none">${penBat}</g>
+
+    <!-- 채점 도장 -->
+    <g data-k="stamp" opacity="0" transform="translate(556,382)" pointer-events="none">
+      <circle r="30" fill="none" stroke="#a63a2e" stroke-width="3.4"/>
+      <text x="0" y="8" text-anchor="middle" font-size="21" font-weight="800" fill="#a63a2e">채점</text>
+    </g>
+
+    <!-- ===== Ⓐ~Ⓔ 각재 공정 배지 ===== -->
+    <g font-size="15" font-weight="800" text-anchor="middle" pointer-events="none">${batBadges}</g>
+    <text x="360" y="750" text-anchor="middle" font-size="16" fill="#5a4526" transform="rotate(-90 360 750)"
+          pointer-events="none">미송각재 45×45 (600 · 450)</text>
+
+    <!-- ===== 좌하단 · 과제3 문자 · 과제4 도형 ===== -->
+    <text x="85" y="518" font-size="22" fill="#7a6f5e" pointer-events="none">과제3 문자 135×100</text>
+    <g data-k="gChar" opacity="0" pointer-events="none">
+      <rect data-k="charGuide" x="85" y="526" width="135" height="100" fill="none" stroke="#5b8bd0" stroke-width="2" stroke-dasharray="7 5"/>
+      <text data-k="charOutline" x="152.5" y="598" text-anchor="middle" font-size="58" font-weight="800"
+            font-family="-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif"
+            fill="none" stroke="#3b6ea8" stroke-width="1.3">서울</text>
+      <text data-k="charPaint" x="152.5" y="598" text-anchor="middle" font-size="58" font-weight="800"
+            font-family="-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif" fill="#3b6ea8" stroke="#00000026" stroke-width=".8" opacity="0">서울</text>
+    </g>
+    <text x="85" y="670" font-size="22" fill="#7a6f5e" pointer-events="none">과제4 도형 · 에나멜 흑색</text>
+    <g data-k="gShape" opacity="0" transform="translate(80,674) scale(1.25)" pointer-events="none"><g data-k="shapeArt"></g></g>
+
+    <!-- ===== 우하단 · 과제5 그라데이션 ===== -->
+    <text x="398" y="510" font-size="21" fill="#7a6f5e" pointer-events="none">과제5 그라데이션 · 1~6번</text>
+    <g data-k="gGrad" opacity="0" pointer-events="none">
+      ${gPreview}
+      <polygon points="${gBand}" fill="none" stroke="#6b6459" stroke-width="1.5"/>
+      <text x="${gX(92).toFixed(2)}" y="${gY(96).toFixed(2)}" text-anchor="middle" font-size="15" font-weight="700" fill="#8b7f6b"
+            stroke="#fffdf8" stroke-width="3" paint-order="stroke">1번 백색 → 6번 흑색</text>
+    </g>
+    <g data-k="gGradCells" opacity="0" pointer-events="none">${cellsArt}</g>
+    <g data-k="gGrid" opacity="0" pointer-events="none">${grid}</g>
+
+    <!-- 테두리 -->
+    <rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="none" stroke="#8b7355" stroke-width="3" pointer-events="none"/>
+    <g stroke="#a8875a" stroke-width="1.6" fill="none" pointer-events="none">
+      <rect x="${X}" y="${hbY}" width="${W}" height="${hbH}"/>
+      <rect x="${vbX}" y="${lowY}" width="${vbW}" height="${lowH}"/>
+    </g>
+
+    <!-- 치수 -->
+    <g stroke="#9b8d78" stroke-width="1" fill="#8a7f6c" font-size="19" pointer-events="none">
+      <line x1="60" y1="34" x2="660" y2="34"/>
+      <line x1="60" y1="27" x2="60" y2="41"/><line x1="660" y1="27" x2="660" y2="41"/>
+      <rect x="334" y="21" width="52" height="24" fill="#fffdf8" stroke="none"/>
+      <text x="360" y="39" text-anchor="middle">600</text>
+      <line x1="34" y1="60" x2="34" y2="960"/>
+      <line x1="27" y1="60" x2="41" y2="60"/><line x1="27" y1="960" x2="41" y2="960"/>
+      <rect x="22" y="482" width="24" height="56" fill="#fffdf8" stroke="none"/>
+      <text x="40" y="510" text-anchor="middle" transform="rotate(-90 40 510)">900</text>
+    </g>
+
+    <!-- 구역 하이라이트 (정확한 구역 경계) -->
+    <g data-zones fill="none" stroke="none" pointer-events="none">
+      <rect data-z="top" x="${X}" y="${Y}" width="${W}" height="${topH}"/>
+      <rect data-z="left" x="${X}" y="${lowY}" width="${leftW}" height="${lowH}"/>
+      <rect data-z="right" x="${rightX}" y="${lowY}" width="${rightW}" height="${lowH}"/>
+      <rect data-z="batten" x="${X}" y="${hbY}" width="${W}" height="${hbH}"/>
+      <rect data-z="batten" x="${vbX}" y="${lowY}" width="${vbW}" height="${lowH}"/>
+    </g>
+
+    <!-- 터치 영역 : 각재는 폭 m 만큼만 여유를 주고, 합판 구역이 각재에 잠식되지 않도록
+         합판 사각형을 m 만큼 줄여 경계를 나눈다(합판 터치가 각목으로 잘못 잡히던 문제) -->
+    <g>
+      <rect data-r="batten" x="${X - 24}" y="${hbY - TM}" width="${W + 48}" height="${hbH + TM * 2}" fill="transparent" pointer-events="all" stroke="none"/>
+      <rect data-r="batten" x="${vbX - TM}" y="${lowY - TM}" width="${vbW + TM * 2}" height="${lowH + TM + 24}" fill="transparent" pointer-events="all" stroke="none"/>
+      <rect data-r="top" x="${X}" y="${Y}" width="${W}" height="${topH - TM}" fill="transparent" pointer-events="all" stroke="none"/>
+      <rect data-r="left" x="${X}" y="${lowY}" width="${leftW - TM}" height="${lowH}" fill="transparent" pointer-events="all" stroke="none"/>
+      <rect data-r="right" x="${rightX + TM}" y="${lowY}" width="${rightW - TM}" height="${lowH}" fill="transparent" pointer-events="all" stroke="none"/>
+      <g data-k="gGradHit" pointer-events="none">${cellHits}</g>
+    </g>
+  </svg>`;
+}
+
+function boardInto(el, pre){ if (el) el.innerHTML = boardSVG(pre); }
+
+/* st = {top, left, right, batten, scored}
+   합판(위·좌하단·우하단) 공통 바탕 : 1 #120 → 2 선 긋기 → 3 퍼티 → 4 #220 → 5 선 재긋기 → 6 중도
+   위·좌 : 7 상도1차 → 8 #320 → 9 상도2차 (좌하단은 이어서 10 문자작도 → 11 문자도장 → 12 도형작도 → 13 도형도장)
+   우하단 : 7 1/3 등분점·대각선 띠 → 8 그라데이션
+   각목 : 1 #120 → 2 선 긋기 → 3 퍼티 → 4 #220 → 5 서페이서 → 6 래커1차 → 7 #320 → 8 래커2차 */
+function paintBoard(root, st){
+  if (!root) return;
+  const q = k => root.querySelector('[data-k="' + k + '"]');
+  const set = (k, a) => { const el = q(k); if (!el) return; for (const n in a) el.setAttribute(n, a[n]); };
+  const main = sheetColor(0), charC = sheetColor(1), frameC = sheetColor(2);
+  const T = st.top | 0, L = st.left | 0, R = st.right | 0, B = st.batten | 0;
+
+  /* 합판 바탕·중도·상도 (좌하단은 위쪽과 같은 수성 상도) */
+  const ply = (p, n, coat) => {
+    set(p + 'Rough',  {opacity: n >= 1 ? 0 : .9});
+    set(p + 'Sand',   {opacity: n >= 1 ? .14 : 0});
+    set(p + 'Grain',  {opacity: n >= 3 ? .22 : 1});
+    set(p + 'Putty',  {opacity: n >= 3 ? (n >= 4 ? .9 : .96) : 0});
+    set(p + 'Binder', {opacity: n >= 6 ? .34 : 0});
+    if (!coat) { set(p + 'Sheen', {opacity: n >= 6 ? .12 : 0}); return; }
+    set(p + 'Coat1',  {fill: coat, opacity: n >= 7 ? .9 : 0});
+    set(p + 'Streak', {opacity: n >= 7 ? (n >= 9 ? .08 : (n >= 8 ? .17 : .5)) : 0});
+    set(p + 'Coat2',  {fill: coat, opacity: n >= 9 ? 1 : 0});
+    set(p + 'Sheen',  {opacity: n >= 9 ? .2 : (n >= 6 ? .12 : 0)});
+  };
+  ply('top', T, main);
+  ply('left', L, main);
+  ply('right', R, null);
+
+  /* T자 각재 */
+  set('frBase',  {fill: B >= 1 ? '#e2c9a0' : '#cfa877'});
+  set('frPutty', {opacity: B >= 3 ? (B >= 4 ? .98 : .95) : 0});
+  set('frCoat',  {fill: frameC, opacity: B >= 5 ? (B >= 8 ? 1 : .82) : 0});
+  set('frStreak',{opacity: B >= 6 ? (B >= 8 ? .05 : .3) : 0});
+  set('frSheen', {opacity: B >= 8 ? .2 : 0});
+
+  /* 선 긋기(제도) 연필선 : 퍼티와 재연마 사이에서 흐려졌다가 다시 긋는다 */
+  const penOp = n => n >= 6 ? .5 : n >= 5 ? 1 : n === 4 ? .28 : n >= 2 ? .95 : 0;
+  set('gLineTop',   {opacity: penOp(T)});
+  set('gLineLeft',  {opacity: penOp(L)});
+  set('gLineRight', {opacity: penOp(R)});
+  set('gLineBat',   {opacity: B >= 2 ? (B >= 3 ? .35 : .95) : 0});
+  set('bandGuide',  {opacity: T >= 2 ? 0 : .7});
+
+  /* ①~⑤ · Ⓐ~Ⓔ 공정 배지 */
+  const topOn = [1, 3, 4, 6, 9], batOn = [1, 3, 4, 5, 8];
+  for (let i = 0; i < 5; i++){
+    const onT = T >= topOn[i], onB = B >= batOn[i];
+    set('tbc' + i, {fill: onT ? '#2f7a4d' : '#fffdf8', stroke: onT ? '#2f7a4d' : '#a8875a'});
+    set('tbt' + i, {fill: onT ? '#ffffff' : '#6b6459'});
+    set('bdc' + i, {fill: onB ? '#2f7a4d' : '#fffdf8', stroke: onB ? '#2f7a4d' : '#8f6f42'});
+    set('bdt' + i, {fill: onB ? '#ffffff' : '#6b6459'});
+  }
+
+  /* 채점 도장 · 그라데이션 */
+  set('stamp', {opacity: st.scored ? .85 : 0});
+  const cells = st.cells || null;
+  const painted = !!(cells && cells.some(v => v !== null && v !== undefined));
+  set('gGrad', {opacity: (R >= 8 && !painted) ? 1 : 0});
+  set('gGrid', {opacity: R >= 7 ? 1 : 0});
+  const cellBox = q('gGradCells');
+  if (cellBox){
+    cellBox.setAttribute('opacity', painted ? 1 : 0);
+    for (let i = 0; i < 6; i++){
+      const el = q('gc' + i);
+      if (el) el.setAttribute('fill', (cells && cells[i] !== null && cells[i] !== undefined) ? cupHex(cells[i]) : 'none');
+    }
+  }
+
+  /* 문자 · 도형 */
+  const chEl = q('gChar');
+  if (chEl){
+    chEl.setAttribute('opacity', L >= 10 ? 1 : 0);
+    const tOut = q('charOutline'), tPaint = q('charPaint'), guide = q('charGuide');
+    [tOut, tPaint].forEach(t => { if (t) t.textContent = sim.sheet.char; });
+    if (tOut) tOut.setAttribute('opacity', L >= 10 ? (L < 11 ? .9 : 0) : .35);
+    if (tPaint){ tPaint.setAttribute('opacity', L >= 11 ? 1 : 0); tPaint.setAttribute('fill', charC); }
+    if (guide) guide.setAttribute('opacity', L >= 11 ? 0 : 1);
+  }
+  const shEl = q('gShape');
+  if (shEl) shEl.setAttribute('opacity', L >= 12 ? 1 : (L >= 10 ? .45 : 0));
+  const art = q('shapeArt');
+  if (art) art.innerHTML = shapePaths(sim.sheet.shape, L >= 13 ? 2 : (L >= 12 ? 1 : 0));
+}
+
+/* =========================================================
+   과제4 도형 : 공개문제 6-2쪽 도형 1~4형
+   1형 = 사각 밴드가 반 칸씩 어긋나 맞물린 형 (4형은 1형을 180° 돌린 형)
+   2형 = 사다리꼴 밴드가 원근감 있게 겹친 가로형, 3형 = 같은 계열의 세로형
+   밴드 한 칸 u = 40/3 → 상자 9u × 8u = 120 × 106.67 (3형은 8u × 9u 세로)
+   ========================================================= */
+const SHU = 40 / 3;
+/* mode 0 = 작도 전 점선 가이드, 1 = 연필 제도선, 2 = 에나멜 흑색 도장 */
+function shapePaths(v, mode){
+  const u = SHU, W = 9 * u, H = 8 * u, f = n => +(n * u).toFixed(2);
+  const st = mode === 2
+    ? 'fill="#1b1a18" stroke="#1b1a18" stroke-width=".7" stroke-linejoin="round"'
+    : mode === 1
+      ? 'fill="none" stroke="#4b443a" stroke-width="1.5" stroke-linejoin="round"'
+      : 'fill="none" stroke="#3b6ea8" stroke-width="1.9" stroke-dasharray="7 5" stroke-linejoin="round"';
+  let body = '', tf = '';
+  if (v === 3){
+    /* 3형 : 8u × 9u 세로형. 가장자리 세로 밴드 + 안으로 들어온 가로 밴드 + 안쪽 쇄기 밴드 */
+    const W3 = 8 * u, P = (n) => +n.toFixed(2);
+    const d3 = [
+      `M0 0L10.5 16.8V103.2L0 120Z`,
+      `M${P(W3)} 0L${P(W3 - 10.5)} 16.8V103.2L${P(W3)} 120Z`,
+      `M0.95 16.8H${P(W3 - 0.95)}L85.67 32.2H21Z`,
+      `M0.95 103.2H${P(W3 - 0.95)}L85.67 87.8H21Z`,
+      `M21 32.2L31.4 48.3V71.7L21 87.8Z`,
+      `M85.67 32.2L75.27 48.3V71.7L85.67 87.8Z`
+    ];
+    body = d3.map(p => `<path d="${p}" ${st}/>`).join('');
+  } else if (v === 2){
+    const d = [
+      `M0 0H${f(9)}L${f(8.09)} ${f(1.06)}H${f(0.91)}Z`,
+      `M0 ${f(8)}H${f(9)}L${f(8.09)} ${f(6.94)}H${f(0.91)}Z`,
+      `M${f(0.91)} ${f(1.06)}L${f(1.79)} ${f(2.11)}V${f(5.89)}L${f(0.91)} ${f(6.94)}Z`,
+      `M${f(8.09)} ${f(1.06)}L${f(7.21)} ${f(2.11)}V${f(5.89)}L${f(8.09)} ${f(6.94)}Z`,
+      `M${f(2.13)} ${f(2.11)}H${f(6.87)}L${f(6.36)} ${f(3.17)}H${f(2.64)}Z`,
+      `M${f(2.13)} ${f(5.89)}H${f(6.87)}L${f(6.36)} ${f(4.83)}H${f(2.64)}Z`
+    ];
+    body = d.map(p => `<path d="${p}" ${st}/>`).join('');
+  } else {
+    body = [
+      [0,0,5,1],[0,0,1,8],[0,7,5,1],
+      [5,1,4,1],[8,1,1,6],[5,6,4,1],
+      [2,2,3,1],[2,2,1,4],[2,5,3,1],
+      [5,3,2,2]
+    ].map(([x,y,w,h]) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" ${st}/>`).join('');
+    if (v === 4) tf = `rotate(180 ${W / 2} ${H / 2})`;
+  }
+  const gw = (v === 3 ? H : W), gh = (v === 3 ? W : H);
+  const guide = mode === 2 ? '' :
+    `<rect x="0" y="0" width="${gw.toFixed(2)}" height="${gh.toFixed(2)}" fill="none" stroke="#9db7dc" stroke-width="1.2" stroke-dasharray="3 4"/>`;
+  return `${guide}<g transform="${tf}">${body}</g>`;
+}
+
+/* 퀴즈 단계 → 보드 상태 : 완료한 마지막 단계의 상태표를 그대로 쓴다 */
+function quizState(){
+  const f = sim.flags || {};
+  let last = 0;
+  for (const k in f){ if (f[k]){ const n = +k.slice(1) || 0; if (n > last) last = n; } }
+  return Object.assign({top:0, left:0, right:0, batten:0, scored:false}, STEP_STATE[last] || {});
+}
+
+function simRenderBoard(){
+  paintBoard(document.getElementById('board'), quizState());
+  const chipBox = document.getElementById('simChips');
+  if (chipBox){
+    const qs = quizState();
+    const on = [1, 3, 4, 6, 9];
+    const names = ['① 연마', '② 퍼티', '③ 퍼티연마', '④ 중도', '⑤ 상도'];
+    chipBox.innerHTML = names.map((n, i) => `<div class="${qs.top >= on[i] ? 'on' : ''}"><b></b>${n}</div>`).join('');
+  }
+}
+
+function dimTableHTML(){
+  const rows = [1,2,3,4].map(t=>{
+    const d = DIMS[t];
+    const sa = d.a.reduce((x,y)=>x+y,0), sb = d.b.reduce((x,y)=>x+y,0);
+    return `<tr class="${t===sim.sheet.dim?'on':''}"><td>${t}형</td><td>${d.a.join('·')}<br>${sa}</td><td>${d.b.join('·')}<br>${sb}</td></tr>`;
+  }).join('');
+  return `<tr><th>형</th><th>세로 가·나·다·라<br>(소계)</th><th>가로 마·바·사·아<br>(소계)</th></tr>${rows}`;
+}
+
+function simRenderSheet(){
+  document.getElementById('ssDim').textContent = sim.sheet.dim + '형';
+  document.getElementById('ssChar').textContent = sim.sheet.char;
+  document.getElementById('ssShape').textContent = sim.sheet.shape + '형';
+  const box = document.getElementById('ssColors');
+  box.innerHTML = sim.sheet.colors.map((c,i)=>{
+    const role = ['합판 · 수성','문자 · 수성','각목 · 래커'][i] || '견본';
+    return `<div class="ssc"><i style="background:${c.hex}"></i><em>${role}</em></div>`;
+  }).join('');
+  const dots = document.getElementById('ssDots');
+  if (dots) dots.innerHTML = sim.sheet.colors.map(c => `<i style="background:${c.hex}"></i>`).join('');
+  document.getElementById('dimTable').innerHTML = dimTableHTML();
+  const sp = document.getElementById('ssShapePrev');
+  if (sp){ sp.innerHTML = shapePaths(sim.sheet.shape, 2); sp.dataset.v = sim.sheet.shape; }
+}
+
+function simRenderStep(){
+  const st = SIM[sim.step];
+  document.getElementById('simStepNum').textContent = Math.min(sim.step+1, SIM.length);
+  document.getElementById('simStepTotal').textContent = SIM.length;
+  document.getElementById('simMiss').textContent = sim.miss;
+  document.getElementById('simProg').style.width = (sim.step/SIM.length*100).toFixed(1) + '%';
+  const fb = document.getElementById('simFb'); fb.innerHTML = '';
+  const nextRow = document.getElementById('simNextRow'); nextRow.innerHTML = '';
+
+  if (!st){
+    document.getElementById('simPhase').textContent = '완료';
+    document.getElementById('simPhase').className = 'phase t6';
+    document.getElementById('simTitle').textContent = '전 공정 완료';
+    document.getElementById('simDesc').textContent = '실수 ' + sim.miss + '회. 새 시험지를 눌러 처음부터 다시 돌려 볼 수 있습니다.';
+    document.getElementById('simChoices').innerHTML = '';
+    const good = sim.miss === 0;
+    nextRow.innerHTML = `<div class="donecard" style="width:100%">
+      <div class="big">${good ? '100' : Math.max(40, 100 - sim.miss*8)}<span style="font-size:16px">점</span></div>
+      <h3>${good ? '실수 없이 ' + SIM.length + '단계 완주!' : '완주 · 실수 ' + sim.miss + '회'}</h3>
+      <p>${good ? '시험장에서도 같은 순서로: 바탕 연마 → 선 긋기 → 퍼티 → 중간채점 → 재연마 → 경계선 → 중도 → 상도1차 → 연마 → 상도2차.' : '틀린 단계의 해설을 다시 읽고, 순서를 몸에 익히면 실수를 줄일 수 있습니다.'}</p>
+      <button class="mini" id="simAgain" style="font-size:13px;padding:10px 14px">↺ 새 시험지로 다시 하기</button>
+    </div>`;
+    const again = document.getElementById('simAgain');
+    if (again) again.addEventListener('click', ()=>{ simReset(true); });
+    document.getElementById('simProg').style.width = '100%';
+    return;
+  }
+
+  document.getElementById('simPhase').textContent = st.p;
+  document.getElementById('simPhase').className = 'phase ' + st.pc;
+  document.getElementById('simTitle').textContent = st.t;
+  document.getElementById('simDesc').textContent = st.d;
+
+  const box = document.getElementById('simChoices');
+  box.innerHTML = '';
+  if (!sim.order || sim.order.length !== st.o.length){
+    sim.order = st.o.map((_,i)=>i);
+    for (let i=sim.order.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [sim.order[i],sim.order[j]]=[sim.order[j],sim.order[i]]; }
+  }
+  sim.order.forEach(idx=>{
+    const o = st.o[idx];
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.type = 'button';
+    b.textContent = o.t;
+    b.dataset.ok = o.ok ? '1' : '0';
+    b.addEventListener('click', ()=>simAnswer(b, o, idx));
+    box.appendChild(b);
+  });
+}
+
+function simAnswer(btn, o, idx){
+  const st = SIM[sim.step];
+  const fb = document.getElementById('simFb');
+  if (o.ok){
+    btn.classList.add('good');
+    document.querySelectorAll('#simChoices .choice').forEach(b=>b.disabled = true);
+    fb.innerHTML = `<div class="fb ok"><b>정답입니다</b>${st.ok}</div>`;
+    sim.flags['s' + (sim.step+1)] = true;
+    simRenderBoard();
+    sim.step += 1;
+    sim.order = [];
+    simSave();
+    const row = document.getElementById('simNextRow');
+    row.innerHTML = '';
+    const nb = document.createElement('button');
+    nb.textContent = sim.step >= SIM.length ? '결과 보기 →' : '다음 공정 →';
+    nb.addEventListener('click', ()=>{
+      simSave();
+      simRenderStep();
+      document.getElementById('simTitle').scrollIntoView({behavior:'smooth', block:'center'});
+    });
+    row.appendChild(nb);
+    document.getElementById('simProg').style.width = (sim.step/SIM.length*100).toFixed(1) + '%';
+  } else {
+    btn.classList.add('bad');
+    btn.disabled = true;
+    sim.miss += 1;
+    document.getElementById('simMiss').textContent = sim.miss;
+    fb.innerHTML = `<div class="fb no"><span class="tag ${o.tag==='감점'?'warn':''}">${o.tag || '감점'}</span>${o.why}</div>`;
+    simSave();
+  }
+}
+
+function simReset(newSheet){
+  sim = {step:0, miss:0, flags:{}, sheet: sim.sheet, order:[]};
+  if (newSheet) sim.sheet = makeSheet();
+  simSave();
+  simRenderSheet();
+  simRenderBoard();
+  simRenderStep();
+  if (newSheet){ touchReset(false); tStatus('새 시험지로 바꿨습니다 — ① 도구를 고르고 ② 칠할 곳을 터치하세요'); }
+  else renderTouch();
+}
+
+document.getElementById('simReset').addEventListener('click', ()=>{ simReset(false); toast('처음 단계로 돌아왔습니다'); });
+document.getElementById('simPick').addEventListener('click', ()=>{ simReset(true); toast('새 시험지로 지정했습니다'); });
+
+/* =========================================================
+   체험 모드 : 도구·재료 선택 → T자 도장판 구역 직접 터치
+   ========================================================= */
+const TOUCH_STORE = 'dojang-touch-v2';
+const MODE_STORE = 'dojang-simmode';
+const T_DEFAULT = '① 도구를 고르고 ② 도장판에서 칠할 곳을 터치하세요';
+
+const TOOLS = [
+  {id:'s120',    ic:'🧽', label:'#120 사포',       zones:['ply','batten']},
+  {id:'mark',    ic:'✏️', label:'선 긋기(제도)',    zones:['ply','batten']},
+  {id:'putty',   ic:'🔪', label:'퍼티 · 주걱',      zones:['ply']},
+  {id:'s220',    ic:'🧽', label:'#220 사포',       zones:['ply']},
+  {id:'score',   ic:'🙋', label:'중간채점',        zones:['all']},
+  {id:'binder',  ic:'🪣', label:'바인더',          zones:['ply']},
+  {id:'s320',    ic:'🧽', label:'#320 사포',       zones:['coat','batten']},
+  {id:'water',   ic:'🎨', label:'수성페인트',       zones:['coat']},
+  {id:'surfacer',ic:'🪣', label:'래커서페이서',     zones:['batten']},
+  {id:'lacquer', ic:'🎨', label:'유색래커',        zones:['batten']},
+  {id:'tracing', ic:'📄', label:'트레이싱지+문자',   zones:['left']},
+  {id:'enamel',  ic:'🖌️', label:'에나멜 흑색',     zones:['left']},
+  {id:'grad',    ic:'🌗', label:'그라데이션 혼합',   zones:['right']},
+  {id:'tape',    ic:'🚧', label:'마스킹 테이프',     zones:[]},
+  {id:'submit',  ic:'📤', label:'작품 제출',        zones:['all']}
+];
+
+/* 합판(위·좌하단·우하단)은 한 장이라 바탕·중도 공정이 같다.
+   같은 단계 객체를 세 구역이 나눠 쓰므로, 그 단계가 현재 차례인 구역은 한 번의 터치로 함께 진행된다. */
+const BASE_STEPS = [
+  {tool:'s120', t:'① 바탕 연마 · #120 (합판 전체)', ok:'#120 연마지로 합판 전체(위·좌하단·우하단) 바탕면을 손으로 연마했습니다.'},
+  {tool:'mark', t:'② 선 긋기 · 치수 분할선(가~라 · 마~사)', ok:'도면 치수대로 분할선과 계단 단차, 문자·도형 자리, 공정 경계선을 연필로 그었습니다.'},
+  {tool:'putty', t:'③ 퍼티 1회 (주걱)', ok:'퍼티제를 주걱으로 1회, 바닥판이 보이지 않을 두께로 발랐습니다.'},
+  {tool:'s220', t:'④ 퍼티면 재연마 · #220', ok:'#220 연마지로 퍼티면을 고르게 갈았습니다.',
+    need:()=> touch.scored ? null : ['실격', '퍼티는 건조 후 중간채점 대상입니다. 채점 전에 퍼티면을 갈아 버리면 순서 위반입니다.']},
+  {tool:'mark', t:'⑤ 단차 경계선 다시 긋기', ok:'연마로 흐려진 계단 단차·구역 경계선을 연필로 다시 그었습니다.'},
+  {tool:'binder', t:'⑥ 중도 · 에멀전수지(바인더)', ok:'에멀전수지(바인더)를 붓으로 합판 전체에 1회 칠했습니다.'}
+];
+/* 위쪽·좌하단은 같은 수성 상도면이라 1차 → #320 → 2차도 함께 진행된다 */
+const COAT_STEPS = [
+  {tool:'water', t:'⑦ 상도 1차 · 수성페인트(조색)', ok:'지정색으로 조색한 수성페인트를 합판(위·좌하단)에 1회 칠했습니다.'},
+  {tool:'s320', t:'⑧ 상도면 연마 · #320', ok:'#320 연마지로 상도 1차면을 가볍게 갈았습니다.'},
+  {tool:'water', t:'⑨ 상도 2차(조색)', ok:'같은 지정색으로 2차를 1회 칠했습니다.'}
+];
+
+const TSTEPS = {
+  top:{label:'위쪽 합판', steps:[...BASE_STEPS, ...COAT_STEPS]},
+  left:{label:'좌하단 합판', steps:[...BASE_STEPS, ...COAT_STEPS,
+    {tool:'tracing', t:'⑩ 과제3 문자 작도 · 135×100 선 긋기', ok:'모눈 트레이싱지로 135×100 범위에 문자를 작도하고 연필선을 정리했습니다.'},
+    {tool:'water', t:'⑪ 과제3 문자 도장 (수성)', ok:'지정색 수성페인트로 문자를 칠하고 보조선을 지웠습니다.'},
+    {tool:'mark', t:'⑫ 과제4 도형 작도선 긋기', ok:'보조재 없이 자와 컴퍼스로 도면 치수대로 도형을 제도했습니다.'},
+    {tool:'enamel', t:'⑬ 과제4 도형 도장 (에나멜 흑색)', ok:'에나멜 흑색으로 1회 도장했습니다.'}
+  ]},
+  right:{label:'우하단 합판', steps:[...BASE_STEPS,
+    {tool:'mark', t:'⑦ 과제5 1/3 등분점 · 대각선 띠 선 긋기', ok:'가로·세로 1/3 등분점을 잡아 45° 대각선 띠를 긋고, 띠 안을 세로 6등분(1~6번)했습니다.',
+      need:()=> touch.done.top >= 6 ? null : ['실격', '그라데이션은 과제1 중도 작업 후에 실시합니다. 먼저 위쪽 합판의 중도(바인더)까지 끝내세요.']},
+    {tool:'grad', t:'⑧ 과제5 그라데이션 · 6단계 조색 (1번 백색 → 6번 흑색)', ok:'1번(백색)→6번(흑색) 6단계를 컵에 조색해 대각선 띠 안 6구역에 칠했습니다.'}
+  ]},
+  batten:{label:'T자 각목', steps:[
+    {tool:'s120', t:'Ⓐ 바탕 연마', ok:'#120으로 T자 각목 바탕을 손 연마했습니다.'},
+    {tool:'mark', t:'Ⓐ′ 각목 A~E 경계선 긋기', ok:'연필로 각목의 A~E 칸 경계와 도면 치수를 그었습니다.'},
+    {tool:'putty', t:'Ⓑ 퍼티 1회', ok:'각목 퍼티를 주걱으로 1회 발랐습니다.'},
+    {tool:'s220', t:'Ⓒ 퍼티면 재연마', ok:'#220으로 각목 퍼티면을 갈았습니다.',
+      need:()=> touch.scored ? null : ['실격', '각목 퍼티도 중간채점 대상입니다. 채점 전에 연마하면 순서 위반입니다.']},
+    {tool:'surfacer', t:'Ⓓ 중도 · 래커서페이서', ok:'래커서페이서를 1회 칠했습니다.'},
+    {tool:'lacquer', t:'Ⓔ 상도 1차 · 유색래커(조색)', ok:'지정색 유색래커를 붓으로 1회 칠했습니다.'},
+    {tool:'s320', t:'Ⓕ 상도면 연마 · #320', ok:'#320으로 래커 상도면을 가볍게 갈았습니다.'},
+    {tool:'lacquer', t:'Ⓖ 상도 2차(조색)', ok:'같은 지정색 유색래커로 2차를 1회 칠했습니다 — T자 각목 완료!'}
+  ]}
+};
+
+const NOTE = {
+  top:{
+    s120:['감점', '#120은 바탕 연마용입니다. 지금 이 구역에 쓸 사포가 아닙니다.'],
+    s220:['감점', '#220은 퍼티면 연마용입니다. 바탕은 거친 #120, 상도면은 #320입니다.'],
+    s320:['감점', '#320은 상도면 연마용입니다. 바탕에는 너무 고운 사포입니다.'],
+    mark:['감점', '선 긋기는 ② 바탕 연마 직후와 ⑤ 퍼티면 재연마 직후, 두 번 긋습니다. 지금은 그 차례가 아닙니다.'],
+    putty:['감점', '퍼티는 주걱으로 1회입니다. 이미 발랐다면 건조 → 중간채점 → #220 연마 순서입니다.'],
+    binder:['감점', '바인더는 이 구역의 중도 재료입니다. 선 긋기 → 퍼티 → 중간채점 → 재연마 다음 차례입니다.'],
+    surfacer:['실격', '래커서페이서는 T자 각목(과제2)의 중도입니다. 합판 중도는 에멀전수지(바인더)입니다.'],
+    lacquer:['실격', '유색래커는 T자 각목(과제2)용입니다. 합판은 수성페인트 — 도료를 바꾸면 실격입니다.'],
+    water:['실격', '상도는 중도 다음, 1차 → #320 연마 → 2차 순서입니다.'],
+    tracing:['감점', '트레이싱지+문자는 좌하단 문자 자리(과제3)에서 씁니다.'],
+    enamel:['실격', '에나멜 흑색은 과제4 도형 전용 도료입니다.'],
+    grad:['실격', '그라데이션은 우하단 영역(과제5)에서, 과제1 중도 후에 합니다.'],
+    tape:['실격', '테이프는 퍼티 작업 외 사용 금지입니다(과제3은 트레이싱지 고정만 예외).']
+  },
+  batten:{
+    s120:['감점', '#120은 바탕 연마용입니다. 지금 이 구역에 쓸 사포가 아닙니다.'],
+    s220:['감점', '#220은 퍼티면 연마용입니다. 바탕은 #120, 상도면은 #320입니다.'],
+    s320:['감점', '#320은 상도면 연마용입니다. 바탕에는 너무 고운 사포입니다.'],
+    mark:['감점', '각목 A~E 경계선은 바탕 연마 직후에 긋습니다. 지금은 그 차례가 아닙니다.'],
+    putty:['감점', '퍼티는 주걱으로 1회입니다. 이미 발랐다면 건조 → 중간채점 → 연마 순서입니다.'],
+    surfacer:['감점', '래커서페이서는 이 구역의 중도 재료입니다. 연마 → 퍼티 → 중간채점 → 재연마 다음 차례입니다.'],
+    binder:['실격', '바인더는 합판(수성) 중도입니다. 각목 중도는 래커서페이서 — 재료를 바꾸면 실격입니다.'],
+    water:['실격', '각목은 유색래커입니다. 수성페인트로 바꾸면 실격입니다.'],
+    lacquer:['감점', '유색래커는 이 구역 상도 재료입니다. 지금은 그 차례가 아닙니다.'],
+    tracing:['감점', '트레이싱지+문자는 좌하단 문자 자리(과제3)에서 씁니다.'],
+    enamel:['실격', '에나멜 흑색은 과제4 도형 전용입니다.'],
+    grad:['실격', '그라데이션은 우하단 영역(과제5)에서, 합판 중도 후에 합니다.'],
+    tape:['실격', '테이프는 퍼티 작업 외 사용 금지입니다(과제3은 트레이싱지 고정만 예외).']
+  },
+  left:{
+    s120:['실격', '문자·도형 자리는 이미 상도를 마친 면입니다. 사포를 대면 도막이 벗겨집니다.'],
+    s220:['실격', '문자·도형 자리는 이미 상도를 마친 면입니다. 사포를 대면 도막이 벗겨집니다.'],
+    s320:['실격', '문자·도형 자리는 이미 상도를 마친 면입니다. 사포를 대면 도막이 벗겨집니다.'],
+    mark:['감점', '문자·도형 자리 선 긋기는 상도 2차를 마친 뒤(문자 작도·도형 작도)입니다.'],
+    putty:['실격', '퍼티는 합판·각목 바탕 공정입니다. 문자·도형 자리에는 쓰지 않습니다.'],
+    binder:['실격', '바인더는 위쪽 합판의 중도 재료입니다.'],
+    surfacer:['실격', '래커서페이서는 T자 각목의 중도 재료입니다.'],
+    lacquer:['실격', '문자는 수성페인트, 도형은 에나멜 흑색입니다. 래커가 아닙니다.'],
+    water:['감점', '문자는 먼저 135×100 작도(트레이싱지) 후 도장입니다. 도형 차례라면 에나멜 흑색입니다.'],
+    enamel:['감점', '도형은 문자 도장 다음입니다. 먼저 문자를 마무리하세요.'],
+    grad:['실격', '그라데이션은 우하단 영역(과제5)입니다.'],
+    tape:['실격', '테이프는 퍼티 작업 외 사용 금지입니다(과제3은 트레이싱지 고정만 예외).']
+  },
+  right:{
+    grad:['감점', '그라데이션은 1/3 등분점·대각선 띠를 그은 다음 차례입니다.'],
+    mark:['감점', '1/3 등분점·대각선 선 긋기는 과제1 중도 후, 그라데이션 직전입니다.'],
+    s120:['감점', '이 구역도 합판입니다. 바탕 연마는 합판 전체를 한 번에 합니다.'],
+    s220:['감점', '이 구역도 합판입니다. 퍼티면 재연마는 합판 전체를 한 번에 합니다.'],
+    s320:['실격', '이 구역은 그라데이션 자리라 상도를 칠하지 않습니다. 사포를 대면 안 됩니다.'],
+    putty:['감점', '퍼티는 합판 전체를 한 번에 바릅니다. 위쪽 합판에서 먼저 퍼티를 바르세요.'],
+    binder:['감점', '중도(바인더)는 합판 전체를 한 번에 칠합니다.'],
+    surfacer:['실격', '래커서페이서는 T자 각목 중도 재료입니다.'],
+    water:['실격', '이 구역은 상도 대신 그라데이션입니다. 한 색을 펴 바르지 않습니다.'],
+    lacquer:['실격', '이 구역은 합판(수성)입니다. 래커가 아닙니다.'],
+    tracing:['감점', '문자는 좌하단 자리입니다.'],
+    enamel:['실격', '에나멜 흑색은 과제4 도형 전용입니다.'],
+    tape:['실격', '테이프는 퍼티 작업 외 사용 금지입니다.']
+  }
+};
+
+let touch = {done:{top:0, batten:0, left:0, right:0}, scored:false, submitted:false, miss:0, tool:null};
+
+function touchLoad(){
+  try{
+    const raw = localStorage.getItem(TOUCH_STORE);
+    if (raw){
+      const s = JSON.parse(raw);
+      if (s && s.done) touch = Object.assign(touch, s);
+    }
+  }catch(e){}
+  if (!touch.done) touch.done = {top:0, batten:0, left:0, right:0};
+  ['top','batten','left','right'].forEach(k=>{
+    const n = TSTEPS[k].steps.length;
+    touch.done[k] = Math.max(0, Math.min(n, touch.done[k] | 0));
+  });
+  if (touch.gmix) touch.gmix.active = false;
+}
+function saveTouch(){ try{ localStorage.setItem(TOUCH_STORE, JSON.stringify(touch)); }catch(e){} }
+
+function tStatus(msg, kind){
+  const el = document.getElementById('tStatus');
+  if (!el) return;
+  el.className = 'tstatus' + (kind ? ' ' + kind : '');
+  el.textContent = msg;
+}
+
+function buildTray(){
+  const box = document.getElementById('toolTray');
+  if (!box) return;
+  box.innerHTML = TOOLS.map(t =>
+    `<button type="button" class="tool" data-tool="${t.id}"><em>${t.ic}</em><span>${t.label}</span></button>`
+  ).join('');
+  box.querySelectorAll('.tool').forEach(b => {
+    b.addEventListener('click', () => {
+      const id = b.dataset.tool;
+      touch.tool = (touch.tool === id) ? null : id;
+      renderTraySel();
+      armZones(touch.tool);
+      saveTouch();
+      if (touch.tool){
+        const tl = TOOLS.find(t => t.id === touch.tool);
+        tStatus(touch.tool === 'grad'
+          ? '🎨 그라데이션 혼합 — 오른쪽 아래(우하단) 구역을 터치하면 6컵 조색 판이 열립니다'
+          : '🖐️ ' + tl.label + ' 선택 — 도장판의 구역을 터치하세요');
+        const bd = document.getElementById('boardT');
+        if (bd){
+          const br = bd.getBoundingClientRect();
+          const nav = document.querySelector('nav.tabs');
+          const navH = nav ? nav.getBoundingClientRect().height : 0;
+          const vis = Math.min(br.bottom, window.innerHeight) - Math.max(br.top, navH);
+          if (vis < br.height * 0.45) bd.scrollIntoView({behavior:'smooth', block:'center'});
+        }
+      } else {
+        tStatus(T_DEFAULT);
+      }
+    });
+  });
+}
+function renderTraySel(){
+  document.querySelectorAll('#toolTray .tool').forEach(b => {
+    b.classList.toggle('on', b.dataset.tool === touch.tool);
+  });
+}
+
+/* 도구가 쓸 수 있는 구역 : 'ply' = 합판 전체, 'coat' = 위쪽+좌하단(수성 상도면) */
+const ZGROUP = {ply:['top', 'left', 'right'], coat:['top', 'left']};
+function zoneSet(tool){
+  const z = tool ? ((TOOLS.find(t => t.id === tool) || {}).zones || []) : [];
+  const out = new Set();
+  z.forEach(k => (ZGROUP[k] || [k]).forEach(r => out.add(r)));
+  return out;
+}
+function armZones(tool){
+  const root = document.getElementById('boardT');
+  if (!root) return;
+  const zones = zoneSet(tool);
+  const all = zones.has('all');
+  root.querySelectorAll('[data-z]').forEach(el => {
+    const on = all || zones.has(el.dataset.z);
+    el.setAttribute('stroke', on ? '#3d5a8a' : 'none');
+    el.setAttribute('stroke-width', on ? 3.5 : 0);
+    el.setAttribute('stroke-dasharray', on ? '10 8' : 'none');
+    el.setAttribute('stroke-opacity', on ? .85 : 0);
+  });
+}
+
+function flashZone(region, kind){
+  const root = document.getElementById('boardT');
+  if (!root) return;
+  const color = kind === 'ok' ? '#2f7a4d' : '#a63a2e';
+  const list = Array.isArray(region) ? region : (region ? [region] : null);
+  const sel = !list ? '[data-z]' : list.map(r => '[data-z="' + r + '"]').join(',');
+  root.querySelectorAll(sel).forEach(el => {
+    el.setAttribute('stroke', color);
+    el.setAttribute('stroke-width', 6);
+    el.setAttribute('stroke-opacity', .9);
+    el.setAttribute('stroke-dasharray', 'none');
+  });
+  setTimeout(() => armZones(touch.tool), 650);
+}
+
+function renderHUD(){
+  const keys = ['top', 'batten', 'left', 'right'];
+  const labels = {top:'합판 위', batten:'각목', left:'문자·도형', right:'그라데이션'};
+  let done = 0, total = 2;
+  const chips = keys.map(k => {
+    const n = TSTEPS[k].steps.length, d = touch.done[k];
+    done += d; total += n;
+    return `<span class="${d >= n ? 'done' : ''}">${labels[k]} <b>${d}/${n}</b></span>`;
+  });
+  if (touch.scored) done += 1;
+  if (touch.submitted) done += 1;
+  chips.push(`<span class="${touch.scored ? 'done' : ''}">채점 <b>${touch.scored ? '✓' : '–'}</b></span>`);
+  const hud = document.getElementById('tHud');
+  if (hud) hud.innerHTML = chips.join('');
+  const pr = document.getElementById('tProg'); if (pr) pr.textContent = done;
+  const tt = document.getElementById('tTotal'); if (tt) tt.textContent = total;
+  const ms = document.getElementById('tMiss'); if (ms) ms.textContent = touch.miss;
+}
+
+function tFail(tag, why){
+  touch.miss += 1;
+  saveTouch(); renderHUD();
+  const el = document.getElementById('touchFb');
+  if (el){
+    el.innerHTML = `<div class="fb no"><button class="x" type="button" aria-label="닫기">✕</button>` +
+      `<span class="tag ${tag === '감점' ? 'warn' : ''}">${tag} · 실수 ${touch.miss}</span>` +
+      `<div style="margin-top:4px">${why}</div></div>`;
+    el.classList.add('show');
+    const x = el.querySelector('.x');
+    if (x) x.addEventListener('click', () => hideSheet(el));
+  }
+  tStatus('❌ 실수 +1 — 아래 설명을 확인하세요', 'no');
+}
+
+function hideSheet(el){
+  el.classList.remove('show');
+  setTimeout(() => { if (!el.classList.contains('show')) el.innerHTML = ''; }, 320);
+}
+
+function tOk(msg){
+  const el = document.getElementById('touchFb');
+  if (el) hideSheet(el);
+  tStatus('✅ ' + msg, 'ok');
+  toast('✅ ' + msg);
+}
+
+function remainList(){
+  const out = [];
+  ['top', 'batten', 'left', 'right'].forEach(k => {
+    const n = TSTEPS[k].steps.length;
+    if (touch.done[k] < n) out.push(TSTEPS[k].label + ' ' + (n - touch.done[k]) + '공정');
+  });
+  if (!touch.scored) out.push('중간채점');
+  return out;
+}
+
+function doScore(){
+  if (touch.scored) return tFail('감점', '중간채점은 1회입니다. 이미 받았습니다 — 다음 공정으로 넘어가세요.');
+  if (touch.done.top < 3 || touch.done.batten < 3){
+    return tFail('감점', '합판과 T자 각목의 퍼티를 모두 바른 뒤(건조 중에도 가능) 감독위원에게 중간채점을 받습니다. 아직 퍼티가 남았습니다.<br>퍼티 → 중간채점 → 퍼티면 재연마(#220) 순서입니다.');
+  }
+  touch.scored = true;
+  saveTouch(); renderTouch();
+  tOk('중간 채점 완료 — 이제 중도(바인더 · 래커서페이서)로 넘어갑니다');
+}
+
+function doSubmit(){
+  const rem = remainList();
+  if (rem.length) return tFail('감점', '아직 남은 공정이 있습니다: ' + rem.join(' · ') + '. 제출 전에 도장 횟수와 ±5mm 치수, 테이프·보조선 잔여를 확인하세요.');
+  touch.submitted = true;
+  touch.tool = null;
+  saveTouch(); renderTouch(); armZones(null);
+  tOk('제출 완료 — 수고했습니다!');
+  setTimeout(()=>{ const d = document.getElementById('tDone'); if (d) d.scrollIntoView({behavior:'smooth', block:'center'}); }, 250);
+}
+
+function touchTap(region){
+  if (touch.submitted) return;
+  if (!touch.tool){
+    tStatus('먼저 아래에서 도구·재료를 하나 고르세요', 'no');
+    flashZone(null, 'no');
+    return;
+  }
+  if (touch.tool === 'score') return doScore();
+  if (touch.tool === 'submit') return doSubmit();
+
+  const T = TSTEPS[region];
+  const idx = touch.done[region];
+  const step = T.steps[idx];
+
+  if (step && step.tool === touch.tool){
+    if (touch.tool === 'grad'){
+      if (step.need){
+        const pr0 = step.need();
+        if (pr0) return tFail(pr0[0], pr0[1]);
+      }
+      openGradMix();
+      return;
+    }
+    if (step.need){
+      const pr = step.need();
+      if (pr) return tFail(pr[0], pr[1]);
+    }
+    /* 같은 단계 객체가 현재 차례인 구역은 함께 진행 (합판 한 장 = 위·좌하단·우하단) */
+    const targets = ['top', 'batten', 'left', 'right'].filter(k => TSTEPS[k].steps[touch.done[k]] === step);
+    if (targets.indexOf(region) < 0) targets.push(region);
+    targets.forEach(k => { touch.done[k] = Math.min(TSTEPS[k].steps.length, touch.done[k] + 1); });
+    saveTouch(); renderTouch();
+    flashZone(targets, 'ok');
+    const finAll = targets.every(k => touch.done[k] >= TSTEPS[k].steps.length);
+    const whole = targets.length > 1 && targets.indexOf('batten') < 0;
+    tOk(step.t + (whole ? ' — 합판 전체 완료' : (finAll ? ' — ' + TSTEPS[targets[0]].label + ' 완료' : ' 완료')));
+    if (finAll && remainList().length === 0){
+      setTimeout(() => tStatus('🎉 모든 공정 완료 — 제출 도구를 골라 도장판을 터치하세요', 'ok'), 900);
+    }
+    return;
+  }
+
+  const note = NOTE[region] && NOTE[region][touch.tool];
+  if (!step){
+    tFail('감점', '이 구역은 공정이 모두 끝났습니다. 같은 곳에 더 칠하면 도장 횟수 초과입니다.');
+    flashZone(region, 'no');
+    return;
+  }
+  const tl = (TOOLS.find(t => t.id === touch.tool) || {}).label || '이 도구';
+  /* 같은 재료를 뒤에서 한 번 더 쓰는 단계면, 사이에 빠진 공정을 짚어 준다 */
+  const laterIdx = T.steps.findIndex((st, i) => i > idx && st.tool === touch.tool);
+  if (laterIdx > idx){
+    const head = step.tool === 's320'
+      ? '상도 1차를 칠한 뒤에는 <b>#320 사포로 상도면 연마</b>를 먼저 해야 2차 도장이 가능합니다!'
+      : '<b>' + tl + '</b>은(는) 지금 차례가 아닙니다.';
+    tFail('감점', head + '<br>지금 ' + T.label + '에서 할 일: <i class="hl">' + step.t + '</i> → 그다음 ' + tl + ' 도장입니다.');
+    flashZone(region, 'no');
+    return;
+  }
+  const why = note ? note[1] : (tl + '을(를) 이 구역에 쓸 차례가 아닙니다.') ;
+  tFail(note ? note[0] : '감점', why + '<br>지금 ' + T.label + '에서 할 일은 <i class="hl">' + step.t + '</i>입니다.');
+  flashZone(region, 'no');
+}
+
+function touchBoardState(){
+  const g = touch.gmix || {};
+  return {
+    top: touch.done.top, batten: touch.done.batten,
+    left: touch.done.left, right: touch.done.right, scored: touch.scored,
+    cells: g.cells || null
+  };
+}
+
+/* =========================================================
+   과제5 그라데이션 : 컵 6개를 직접 조색해 1~6번 6구역에 칠한다
+   ========================================================= */
+const GM_DEFAULT_CUPS = [0, 20, 40, 60, 80, 100];
+function gmixState(){
+  if (!touch.gmix || typeof touch.gmix !== 'object') touch.gmix = {};
+  const g = touch.gmix;
+  if (!Array.isArray(g.cups) || g.cups.length !== 6) g.cups = GM_DEFAULT_CUPS.slice();
+  if (!Array.isArray(g.cells) || g.cells.length !== 6) g.cells = [null, null, null, null, null, null];
+  g.cups = g.cups.map(v => Math.max(0, Math.min(100, (+v) || 0)));
+  g.cup = Math.max(0, Math.min(5, g.cup | 0));
+  return g;
+}
+function cupBlack(k){ return gmixState().cups[k] | 0; }
+function cupL(k){ return 100 - cupBlack(k); }
+function grayHex(L){
+  const y = L > 8 ? Math.pow((L + 16) / 116, 3) : L / 903.3;
+  const v = y <= 0.0031308 ? 12.92 * y : 1.055 * Math.pow(y, 1 / 2.4) - 0.055;
+  const n = Math.max(0, Math.min(255, Math.round(v * 255)));
+  const h = n.toString(16).padStart(2, '0');
+  return '#' + h + h + h;
+}
+function cupHex(k){ return grayHex(cupL(k)); }
+/* 구역의 이상 명도 : 1번(백색 100) → 6번(흑색 0), 한 단계씩 20씩 어두워진다 */
+function stripTargetL(i){ return 100 - 20 * i; }
+function stripTargetCup(i){ return Math.max(0, Math.min(5, i)); }
+const GNAMES = ['1번 구역(백색)', '2번 구역', '3번 구역', '4번 구역', '5번 구역', '6번 구역(흑색)'];
+
+function buildGradMix(){
+  const g = gmixState();
+  const box = document.getElementById('gmCups');
+  if (!box) return;
+  box.innerHTML = g.cups.map((v, i) =>
+    `<div class="gmcup ${g.cup === i ? 'on' : ''}" data-cup="${i}"><b>${i + 1}</b>` +
+    `<input type="range" min="0" max="100" step="5" value="${v}" aria-label="컵 ${i + 1} 흑색 비율">` +
+    `<i style="background:${cupHex(i)}"></i><em>백 ${100 - v} : 흑 ${v}</em></div>`).join('');
+  box.querySelectorAll('.gmcup').forEach(row => {
+    const i = +row.dataset.cup;
+    const sl = row.querySelector('input');
+    row.addEventListener('click', ev => {
+      touch.gmix.cup = i;
+      if (ev.target !== sl) buildGradMix();
+      else box.querySelectorAll('.gmcup').forEach(r2 => r2.classList.toggle('on', +r2.dataset.cup === i));
+    });
+    sl.addEventListener('input', () => {
+      touch.gmix.cups[i] = +sl.value;
+      touch.gmix.cup = i;
+      row.querySelector('i').style.background = cupHex(i);
+      row.querySelector('em').textContent = '백 ' + (100 - sl.value) + ' : 흑 ' + sl.value;
+      box.querySelectorAll('.gmcup').forEach(r2 => r2.classList.toggle('on', +r2.dataset.cup === i));
+      saveTouch();
+      if (touch.gmix.cells.some(v2 => v2 !== null)) refreshGradCells();
+    });
+  });
+}
+function refreshGradCells(){
+  paintBoard(document.getElementById('boardT'), touchBoardState());
+}
+function setGradHit(on){
+  const root = document.getElementById('boardT');
+  const g = root && root.querySelector('[data-k="gGradHit"]');
+  if (g) g.setAttribute('pointer-events', on ? 'all' : 'none');
+}
+function openGradMix(){
+  const g = gmixState();
+  g.active = true;
+  saveTouch();
+  const panel = document.getElementById('gradMix');
+  if (panel) panel.hidden = false;
+  buildGradMix();
+  setGradHit(true);
+  renderTouch();
+  tStatus('🎨 컵을 골라 오른쪽 아래 대각선 띠의 1~6번 구역을 하나씩 칠하세요 — 다 칠하면 [완료 판정]을 누르세요', 'ok');
+  const bd = document.getElementById('boardT');
+  if (bd) bd.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function closeGradMix(quiet){
+  if (touch.gmix) touch.gmix.active = false;
+  saveTouch();
+  const panel = document.getElementById('gradMix');
+  if (panel) panel.hidden = true;
+  setGradHit(false);
+  if (!quiet) tStatus(T_DEFAULT);
+}
+function tapGradCell(key){
+  const g = gmixState();
+  if (!g.active) return;
+  const i = Math.max(0, Math.min(5, (+key) | 0));
+  g.cells[i] = g.cup;
+  saveTouch();
+  refreshGradCells();
+  tStatus('🖌️ ' + GNAMES[i] + ' ← 컵 ' + (g.cup + 1) + ' (백 ' + (100 - cupBlack(g.cup)) + ' : 흑 ' + cupBlack(g.cup) + ')', 'ok');
+  toast(GNAMES[i] + '에 컵 ' + (g.cup + 1) + ' 색을 칠했습니다');
+}
+function judgeGradMix(){
+  const g = gmixState();
+  const empty = g.cells.filter(v => v === null).length;
+  if (empty){ tStatus('아직 칠하지 않은 구역이 ' + empty + '개 있습니다. 컵을 골라 1~6번 구역을 모두 칠하세요.', 'no'); return; }
+  const bad = [];
+  for (let i = 0; i < 6; i++){
+    const want = stripTargetL(i);
+    if (Math.abs(cupL(g.cells[i]) - want) > 11) bad.push({i, want});
+  }
+  if (!bad.length){
+    touch.done.right = TSTEPS.right.steps.length;
+    saveTouch();
+    closeGradMix(true);
+    renderTouch();
+    tOk('과제5 그라데이션 완료 — 1번(백색)에서 6번(흑색)으로 명도가 이어집니다');
+    toast('✅ 그라데이션 완료');
+    return;
+  }
+  bad.forEach(b => { g.cells[b.i] = null; });
+  saveTouch();
+  refreshGradCells();
+  const list = bad.slice(0, 3).map(b => {
+    const k = stripTargetCup(b.i);
+    return GNAMES[b.i] + ' → 컵 ' + (k + 1) + '(흑 ' + (20 * k) + '%)';
+  }).join(' · ');
+  tFail('감점', '명도가 이어지지 않는 구역이 ' + bad.length + '개 있습니다.<br>' + list + ' 색으로 다시 칠해 보세요.<br>대각선 띠 안에서 1번(백색) → 6번(흑색)으로 한 단계씩 진해져야 합니다.');
+}
+
+function renderTouch(){
+  const bt = document.getElementById('boardT');
+  paintBoard(bt, touchBoardState());
+  armZones(touch.tool);
+  renderTraySel();
+  renderHUD();
+  const done = document.getElementById('tDone');
+  if (!done) return;
+  if (touch.submitted){
+    const good = touch.miss === 0;
+    done.innerHTML = `<div class="donecard" style="margin-top:10px">
+      <div class="big">${good ? 100 : Math.max(40, 100 - touch.miss * 8)}<span style="font-size:16px">점</span></div>
+      <h3>${good ? '실수 없이 전 공정 완주!' : '완주 · 실수 ' + touch.miss + '회'}</h3>
+      <p>${good ? '시험장에서도 같은 순서로: 바탕 연마 → ✏️ 선 긋기 → 퍼티 → 중간채점 → 재연마 → ✏️ 경계선 → 중도 → 상도1차 → 연마 → 상도2차.' : '틀린 구역의 해설을 다시 읽고 순서를 몸에 익히면 실수를 줄일 수 있습니다.'}</p>
+      <button class="mini" id="tAgain" type="button" style="font-size:13px;padding:10px 14px">↺ 새 시험지로 다시 하기</button>
+    </div>`;
+    const again = document.getElementById('tAgain');
+    if (again) again.addEventListener('click', () => touchReset(true));
+  } else {
+    done.innerHTML = '';
+  }
+}
+
+function touchReset(newSheet){
+  if (newSheet){
+    sim.sheet = makeSheet();
+    simSave(); simRenderSheet();
+  }
+  touch = {done:{top:0, batten:0, left:0, right:0}, scored:false, submitted:false, miss:0, tool:null, gmix:null};
+  const gmp = document.getElementById('gradMix'); if (gmp) gmp.hidden = true;
+  setGradHit(false);
+  saveTouch();
+  renderTouch();
+  tStatus(newSheet ? '새 시험지로 바꿨습니다 — ① 도구를 고르고 ② 칠할 곳을 터치하세요' : T_DEFAULT);
+}
+
+/* 보드 터치 연결 (다시 그려도 살아 있도록 위임) */
+(function bindBoardTaps(){
+  const root = document.getElementById('boardT');
+  if (!root) return;
+  root.addEventListener('click', ev => {
+    let el = ev.target;
+    while (el && el !== root && !(el.dataset && (el.dataset.g || el.dataset.r))) el = el.parentNode;
+    if (!el || el === root || !el.dataset) return;
+    if (el.dataset.g){
+      ev.preventDefault();
+      tapGradCell(el.dataset.g);
+      return;
+    }
+    if (!el.dataset.r) return;
+    ev.preventDefault();
+    touchTap(el.dataset.r);
+  });
+})();
+
+document.getElementById('tReset').addEventListener('click', ()=>{ touchReset(false); toast('처음 단계로 돌아왔습니다'); });
+(function bindGradMix(){
+  const j = document.getElementById('gmJudge'); if (j) j.addEventListener('click', judgeGradMix);
+  const c = document.getElementById('gmClose'); if (c) c.addEventListener('click', ()=>{ closeGradMix(false); });
+})();
+document.querySelectorAll('#modeSw button').forEach(b => {
+  b.addEventListener('click', ()=> setMode(b.dataset.mode));
+});
+
+/* 모드 전환 */
+function setMode(m, silent){
+  const touchOn = m !== 'quiz';
+  const tp = document.getElementById('touchPane'), qp = document.getElementById('quizPane');
+  if (tp) tp.hidden = !touchOn;
+  if (qp) qp.hidden = touchOn;
+  document.querySelectorAll('#modeSw button').forEach(b => b.classList.toggle('on', (b.dataset.mode === 'touch') === touchOn));
+  try{ localStorage.setItem(MODE_STORE, touchOn ? 'touch' : 'quiz'); }catch(e){}
+  if (!silent){
+    if (touchOn) renderTouch(); else { simRenderBoard(); simRenderStep(); }
+  }
+}
+
+
+/* =========================================================
+   시험 퀴즈
+   ========================================================= */
+const QUIZ = [
+ {q:'[과제1] 합판 상도에 쓰는 도료는?', o:['수성(합성수지에멀젼)페인트','유색래커','래커서페이서','에나멜 흑색'], a:0,
+  e:'과제1은 합판 수성페인트도장. 래커는 각목(과제2), 에나멜 흑색은 도형(과제4)입니다.'},
+ {q:'[과제1] 중도 공정에 쓰는 재료는?', o:['에멀전수지(바인더)','래커서페이서','핸디코트','래커신나'], a:0,
+  e:'합판 중도는 에멀전수지(바인더) 1회 붓칠. 래커서페이서는 각목(과제2) 중도입니다.'},
+ {q:'[과제2] 각목 중도에 쓰는 것은?', o:['래커서페이서','에멀전수지(바인더)','수성페인트','핸디코트'], a:0,
+  e:'각목은 래커 계열이라 중도가 래커서페이서입니다. 수성/유성을 바꾸면 실격입니다.'},
+ {q:'퍼티제로 사용할 수 없는 것은?', o:['수성페인트','핸디코트','물','퍼티 전용제'], a:0,
+  e:'공개문제에 "퍼티제로 작업(수성페인트 사용불가)"이 명시되어 있습니다.'},
+ {q:'퍼티 작업의 도구와 횟수는?', o:['주걱으로 1회칠','붓으로 2회칠','롤러로 1회칠','주걱으로 3회 이상'], a:0,
+  e:'공개문제 비고: 주걱으로 1회칠. 두껍게 여러 번 바르면 건조가 늦어 6시간 안에 끝나지 않습니다.'},
+ {q:'퍼티 두께의 기준은?', o:['바닥판 면이 보이지 않을 정도','1mm 이하로 얇게','3mm 이상 두껍게','나뭇결이 보일 정도'], a:0,
+  e:'수험자 유의사항 11): 퍼티 작업은 바닥판 면이 보이지 않을 정도의 두께로.'},
+ {q:'퍼티 작업 후 다음 공정 전에 반드시 해야 하는 것은?', o:['건조 후(건조 중 가능) 감독위원의 중간 채점','물을 뿌려 광내기','상도 1차','도형 작도'], a:0,
+  e:'유의사항 12): 퍼티면 건조작업이 끝나면(건조 중에도 가능) 중간 채점을 받고 작업합니다.'},
+ {q:'바탕면 연마에 쓰는 연마지 번호는?', o:['#120','#220','#320','#400'], a:0,
+  e:'지급 연마지는 #120·#220·#320. 바탕 #120 → 퍼티면 #220 → 상도면 #320 순서로 씁니다.'},
+ {q:'퍼티면 연마에 쓰는 번호는?', o:['#220','#120','#320','#80'], a:0, e:'퍼티면은 #220. 거친 #120은 바탕용입니다.'},
+ {q:'상도 1차면 연마에 쓰는 번호는?', o:['#320','#120','#220','#600'], a:0, e:'상도면은 #320으로 가볍게.'},
+ {q:'마스킹 테이프를 사용할 수 있는 경우는?', o:['과제3의 모눈 트레이싱지 고정','문자 테두리 마스킹','도형 경계 마스킹','그라데이션 구역 구분'], a:0,
+  e:'퍼티 작업 외 전 공정 테이프 사용 금지(과제3 트레이싱지 고정만 예외). 위반은 실격입니다.'},
+ {q:'문자 도안의 작업 범위는?', o:['135×100mm','100×100mm','200×150mm','규격 없음'], a:0,
+  e:'135×100mm 범위 안의 외곽으로 최대한 크게. 네 면이 박스에 한 번은 닿도록 연습합니다.'},
+ {q:'문자 도안은 어떻게 지급되나?', o:['감독위원이 여백에 사인한 A4 모눈 트레이싱지','아무 종이나 사용','시험장 출력물','사진 촬영'], a:0,
+  e:'유의사항: 감독위원은 모눈 트레이싱 용지 여백에 사인하여 지급합니다.'},
+ {q:'과제3 문자 도안 6종에 없는 것은?', o:['부산','서울','광주','강원'], a:0, e:'서울·인천·울산·광주·충남·강원 6종입니다.'},
+ {q:'[과제3] 문자는 어떤 도료로 칠하나?', o:['지정색으로 조색한 수성페인트','에나멜 흑색','유색래커','래커서페이서'], a:0,
+  e:'문자는 수성페인트(조색). 에나멜로 칠하면 실격입니다.'},
+ {q:'[과제4] 도형은 어떤 도료로 칠하나?', o:['에나멜 흑색(유광)','수성페인트','유색래커','래커신나'], a:0,
+  e:'과제4는 에나멜페인트 흑색 도장입니다.'},
+ {q:'[과제4] 도형 작도에 트레이싱지를 쓸 수 있나?', o:['보조재로 사용할 수 없다','자유롭게 사용 가능','문자와 같은 방식','감독위원 허가 시 사용'], a:0,
+  e:'문자는 트레이싱지를 쓰고, 도형은 반대로 보조재 사용이 금지됩니다.'},
+ {q:'그라데이션은 언제 하나?', o:['과제1 중도 작업 후','시험 시작 직후','상도 2차 후','제출 직전'], a:0,
+  e:'공개문제: 과제1의 중도작업 후에 실시합니다.'},
+ {q:'그라데이션 구획 기준은?', o:['가로·세로 1/3 등간격','가로 1/2','세로 1/4','자유 구획'], a:0,
+  e:'가로·세로 1/3 등간격(오차범위 적용 제외). 1/3 등분점을 이용해 45° 대각선 띠를 긋고 그 안을 세로 6등분합니다.'},
+ {q:'과제5 그라데이션의 6개 구역은 어떻게 나누나?', o:['1/3 등분점으로 그은 대각선 띠 안을 세로 6등분','3×3 바둑판 9칸','가로 6등분','대각선으로 6개 삼각형'], a:0,
+  e:'우하단 300×450mm에 45° 대각선 띠를 긋고 그 안을 세로 6등분해 1번(백색)→6번(흑색)으로 칠합니다. 띠 바깥 삼각형은 칠하지 않습니다.'},
+ {q:'그라데이션 실격 기준으로 맞는 것은?', o:['도색 작업 시 페인트가 혼합되지 않는 경우','색이 조금 다른 경우','컵을 6개 쓰지 않은 경우','붓을 바꿔 쓴 경우'], a:0,
+  e:'페인트가 섞이지 않은 경우가 실격 기준입니다. 컵은 6단계로 조색합니다.'},
+ {q:'실격에 해당하는 것은?', o:['요구한 도장 횟수 미만으로 도장한 경우','붓을 늦게 씻은 경우','색이 약간 다른 경우','연마지를 아낀 경우'], a:0,
+  e:'횟수 미만은 실격. 횟수를 한 번에 두껍게 채우는 것도 대신할 수 없습니다.'},
+ {q:'도면 치수와 작품의 오차 허용 기준은?', o:['±5mm 이상 차이 나면 실격(합계 치수 포함)','±10mm','±3mm','오차 허용'], a:0,
+  e:'차이가 정확히 5mm도 "5mm 이상"에 포함됩니다.'},
+ {q:'조색 조건으로 맞는 것은?', o:['지급재료 중 3색 이상 임의배합으로 감독위원 지정 견본을 만든다','한 색만 쓴다','타인이 조색한 도료를 받아 쓴다','견본 없이 감으로 칠한다'], a:0,
+  e:'조색은 지급재료(백·적·황·청) 중 3색 이상 임의배합. 타인이 조색한 도료 사용은 실격입니다.'},
+ {q:'도료를 버리고 다시 조색하면?', o:['재료 손실로 경제성 평가에서 감점된다','아무 문제 없다','바로 실격이다','시간만 늘어난다'], a:0,
+  e:'재료의 경제성 평가가 있으므로 필요한 양만 사용합니다.'},
+ {q:'합판 규격은?', o:['900×600×5mm','600×450×5mm','900×450×9mm','1200×800×5mm'], a:0,
+  e:'지급재료: 일반합판 900×600×5 1장.'},
+ {q:'각목 규격 두 가지는?', o:['45×45×600, 45×45×450','30×30×600, 30×30×450','45×45×900, 45×45×600','50×50×600, 50×50×400'], a:0,
+  e:'미송각재 45×45×600 1개, 45×45×450 1개(함수율 15% 이내).'},
+ {q:'시험 시간과 합격 기준은?', o:['6시간 · 100점 만점 60점 이상','4시간 · 60점 이상','6시간 · 70점 이상','8시간 · 60점 이상'], a:0,
+  e:'공개문제 시험시간 6시간, 100점 만점 60점 이상이면 합격입니다.'},
+ {q:'작업 중 잘못된 부분을 덧칠해 복원하면?', o:['실격','감점만','문제 없음','감독위원 재량'], a:0,
+  e:'모든 도장작업은 재작업(복원)이 금지입니다.'},
+ {q:'공정이 끝난 뒤 누락된 부분을 나중에 칠하면?', o:['실격','괜찮다','감점만','재채점 가능'], a:0,
+  e:'공정별 작업 완료 후 누락 부분에 도장하면 실격입니다.'},
+ {q:'붓칠이 아닌 사유로 흘린 도료가 실격이 되는 기준은?', o:['선의 크기 5×100mm 이상, 또는 5×10mm 이상이 10군데 이상','손바닥 크기','1m 이상','기준 없음'], a:0,
+  e:'유의사항 20)(8)의 기준입니다. 흘림 자체를 만들지 않는 것이 가장 안전합니다.'},
+ {q:'퍼티를 밀어 넣을 때 헤라(주걱) 각도로 맞는 것은?', o:['면에 45°쯤 눕혀 밀어 넣고, 마지막에 세워 여분을 긁는다','90°로 세워 힘껏 문지른다','10°로 완전히 눕혀 표면만 쓸어 준다','각도는 상관없다'], a:0,
+  e:'45°로 눕혀 퍼티를 면 안쪽으로 밀어 넣고, 마지막에 헤라를 세워(70~90°) 가장자리 여분을 긁어내야 턱이 남지 않습니다.'},
+ {q:'퍼티를 바른 뒤 가장자리에 남은 퍼티 턱을 그대로 두면?', o:['상도 후 단차가 보여 감점된다','상도가 덮으므로 문제없다','연마하면 저절로 없어진다','중간채점에서 봐준다'], a:0,
+  e:'턱은 헤라를 세워 긁어 정리합니다. 남겨 두면 상도면이 울퉁불퉁해져 평활도 감점입니다.'},
+ {q:'문자·도형 채색에서 첫 붓질로 맞는 것은?', o:['세필로 안쪽 경계선(윤곽)을 먼저 따른다','넓은 붓으로 가운데부터 크게 칠한다','도료를 붓에 가득 묻혀 한 번에 칠한다','물을 많이 섞어 묽게 칠한다'], a:0,
+  e:'윤곽을 먼저 따고 그 안쪽을 채웁니다. 가운데부터 크게 칠하면 경계를 넘어 번지고, 덧칠은 재작업이라 감점입니다.'},
+ {q:'채색할 때 붓자국과 번짐을 줄이는 방법은?', o:['도료를 붓 끝에 적게 묻히고, 윤곽 안쪽을 한 방향으로 얇게 2회 칠한다','도료를 많이 묻혀 힘 있게 한 번에 칠한다','경계를 넘나들며 왕복으로 칠한다','1차가 젖은 채로 바로 2차를 칠한다'], a:0,
+  e:'붓에 도료가 많으면 첫 접촉에서 흘러 5×10mm 흘림 감점이 됩니다. 얇게 2회, 1차가 마른 뒤 2차입니다.'}
+];
+
+let quiz = {i:0, right:0, answered:false, order:[], wrong:[]};
+function quizShuffle(a){
+  const b = a.map((_,i)=>i);
+  for (let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; }
+  return b;
+}
+function quizRender(){
+  const body = document.getElementById('quizBody');
+  document.getElementById('quizNum').textContent = Math.min(quiz.i+1, QUIZ.length);
+  document.getElementById('quizTotal').textContent = QUIZ.length;
+  document.getElementById('quizRight').textContent = quiz.right;
+  if (quiz.i >= QUIZ.length){
+    const pct = Math.round(quiz.right/QUIZ.length*100);
+    body.innerHTML = `<div class="quizend">
+      <div class="big" style="color:${pct>=80?'var(--ok)':pct>=60?'var(--warn)':'var(--bad)'}">${quiz.right}<span style="font-size:16px">/${QUIZ.length}</span></div>
+      <p>${pct>=90?'공개문제 기준을 잘 잡고 있습니다.':'틀린 문항의 해설을 한 번 더 읽어 보세요.'}</p>
+      ${quiz.wrong.length ? '<ul class="wlist">' + quiz.wrong.map(w=>`<li><b>${w.q}</b><br>정답 · ${w.a}<br><span style="color:var(--ink-soft)">${w.e}</span></li>`).join('') + '</ul>' : ''}
+      <button class="chipbtn" id="quizAgain" style="margin-top:12px;min-height:44px">↺ 처음부터 다시</button>
+    </div>`;
+    const again = document.getElementById('quizAgain');
+    if (again) again.addEventListener('click', ()=>{ quiz = {i:0,right:0,answered:false,order:[],wrong:[]}; quizRender(); });
+    return;
+  }
+  const Q = QUIZ[quiz.i];
+  if (!quiz.order.length) quiz.order = quizShuffle(Q.o.map((_,i)=>i));
+  body.innerHTML = `<div class="qcard">
+      <div class="qn">Q${quiz.i+1}</div>
+      <h3>${Q.q}</h3>
+    </div>
+    <div class="qopts" id="quizOpts"></div>
+    <div id="quizFb"></div>
+    <div class="nextrow" id="quizNext"></div>
+    <div class="prog" style="margin-top:12px"><i style="width:${(quiz.i/QUIZ.length*100).toFixed(1)}%"></i></div>`;
+  const opts = document.getElementById('quizOpts');
+  quiz.order.forEach(idx=>{
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = Q.o[idx];
+    b.dataset.ok = idx === Q.a ? '1' : '0';
+    b.addEventListener('click', ()=>quizAnswer(idx, b));
+    opts.appendChild(b);
+  });
+  quiz.answered = false;
+}
+function quizAnswer(idx, btn){
+  if (quiz.answered) return;
+  quiz.answered = true;
+  const Q = QUIZ[quiz.i];
+  const right = idx === Q.a;
+  document.querySelectorAll('#quizOpts button').forEach(b=>{ b.disabled = true; });
+  document.querySelectorAll('#quizOpts button').forEach(b=>{
+    if (b.dataset.ok === '1') b.classList.add('good');
+  });
+  if (!right) btn.classList.add('bad');
+  if (right) quiz.right += 1;
+  else quiz.wrong.push({q:Q.q, a:Q.o[Q.a], e:Q.e});
+  document.getElementById('quizRight').textContent = quiz.right;
+  const fb = document.getElementById('quizFb');
+  fb.innerHTML = `<div class="fb ${right?'ok':'no'}"><b>${right?'정답':'오답 · 정답은 "' + Q.o[Q.a] + '"'}</b>${Q.e}</div>`;
+  const row = document.getElementById('quizNext');
+  row.innerHTML = '';
+  const nb = document.createElement('button');
+  nb.textContent = quiz.i >= QUIZ.length-1 ? '결과 보기 →' : '다음 문제 →';
+  nb.addEventListener('click', ()=>{
+    quiz.i += 1; quiz.order = [];
+    quizRender();
+  });
+  row.appendChild(nb);
+}
+document.getElementById('quizReset').addEventListener('click', ()=>{
+  quiz = {i:0,right:0,answered:false,order:[],wrong:[]};
+  quizRender();
+  toast('퀴즈를 처음부터 시작합니다');
+});
+
+/* =========================================================
+   퍼티 · 채색 연습
+   ========================================================= */
+/* ---------- 퍼티 단면 ---------- */
+const PV = {x0:18, x1:302, y:122, pxmm:22};
+const putty = {angle:45, thick:0.4, covered:0, applied:false, scraped:false,
+               applyAngle:45, applyThick:0.4, scrapeAngle:45,
+               applyRes:null, scrapeRes:null, summary:null};
+
+function puttyH(t){ const v = Math.min(2, Math.max(0, t === undefined ? putty.thick : t)); return 46 * Math.pow(v / 2, 0.7); }
+function puttyBlade(cx, cy, ang){
+  return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${ang})">
+    <rect x="-70" y="-7.5" width="70" height="7.5" rx="3" fill="#b3c3d6" stroke="#5f7595" stroke-width="1.2"/>
+    <rect x="-63" y="-12.5" width="40" height="5.5" rx="2.75" fill="#3d5a8a"/>
+  </g>`;
+}
+function puttyRender(){
+  const svg = document.getElementById('puttySvg'); if (!svg) return;
+  const {x0, x1, y} = PV, a = putty.angle;
+  const thickUsed = putty.applied ? putty.applyThick : putty.thick;
+  const h = puttyH(thickUsed);
+  const aUsed = putty.applied ? putty.applyAngle : a;
+  const cov = Math.max(0, Math.min(1, putty.covered));
+  const xr = x0 + (x1 - x0) * cov;
+  const contactX = cov > 0 ? Math.min(xr, x1 - 8) : x0 + 96;
+  const contactY = Math.max(y - h - 0.5, 26);
+
+  const panel = `<g>
+    <rect x="${x0}" y="${y}" width="${x1 - x0}" height="42" rx="2" fill="#e9d2a9" stroke="#c3a275" stroke-width="1.2"/>
+    <path d="M${x0 + 4} ${y + 10} H${x1 - 4} M${x0 + 4} ${y + 22} H${x1 - 4} M${x0 + 4} ${y + 33} H${x1 - 4}" stroke="#d8bd90" stroke-width="1.4" opacity=".85"/>
+    <text x="${x0 + 8}" y="${y + 36}" font-size="9.5" fill="#8a7048">합판 5T</text>
+  </g>`;
+
+  let layer = '', marks = '';
+  if (cov > 0.01 && h > 0.35){
+    layer = `<path d="M${x0} ${(y - h).toFixed(1)} L${(xr - 9).toFixed(1)} ${(y - h).toFixed(1)}
+      Q${xr.toFixed(1)} ${(y - h).toFixed(1)} ${xr.toFixed(1)} ${(y - h + 3).toFixed(1)} L${xr.toFixed(1)} ${y} L${x0} ${y} Z"
+      fill="url(#ptGrad)" stroke="#bda87c" stroke-width="1.2"/>
+      <line x1="${x0}" y1="${(y - h + 0.8).toFixed(1)}" x2="${xr.toFixed(1)}" y2="${(y - h + 0.8).toFixed(1)}" stroke="#fffdf6" stroke-width="1.4" opacity=".75"/>
+      <line x1="${xr.toFixed(1)}" y1="${(y - h).toFixed(1)}" x2="${xr.toFixed(1)}" y2="${y}" stroke="#bda779" stroke-width="1.2"/>`;
+  }
+
+  const notes = [];
+  if (putty.applied){
+    if (aUsed < 35){
+      for (let i = 0; i < 5; i++){
+        const px = x0 + 26 + i * Math.max(30, (xr - x0 - 46) / 4);
+        if (px < xr - 10) marks += `<circle cx="${px.toFixed(0)}" cy="${(y - Math.max(2.4, h * 0.45)).toFixed(0)}" r="2.4" fill="#cdc2ab" stroke="#b3a894" stroke-width=".8"/>`;
+      }
+      notes.push('표면에 얹힘 · 뜸·기포');
+    }
+    if (aUsed > 60){
+      for (let i = 0; i < 5; i++){
+        const gx = x0 + 40 + i * 44;
+        if (gx < xr - 14) marks += `<path d="M${gx} ${(y - h + 6).toFixed(0)} l9 -7" stroke="#c6b491" stroke-width="2.2" stroke-linecap="round" opacity=".95"/>`;
+      }
+      notes.push('밀려나 파임·자국');
+    }
+    if (thickUsed < 0.2){
+      for (let i = 0; i < 8; i++){
+        const px = x0 + 16 + i * Math.max(26, (xr - x0 - 30) / 7);
+        if (px < xr - 8) marks += `<path d="M${px.toFixed(0)} ${(y - h + 1).toFixed(0)} l7 0" stroke="#c9ab7c" stroke-width="2.2" opacity=".9"/>`;
+      }
+      notes.push('바탕 목재가 비침');
+    }
+    if (thickUsed > 0.8) notes.push('두꺼움 · 건조 지연');
+    if (putty.scraped){
+      if (putty.scrapeAngle >= 65){
+        marks += `<path d="M${(xr + 3).toFixed(1)} ${y - 3} q11 -3 14 -13" stroke="#dcd2b8" stroke-width="4.5" stroke-linecap="round" fill="none"/>`;
+      } else {
+        marks += `<path d="M${(xr - 2).toFixed(1)} ${(y - h * 0.92).toFixed(1)} l10 ${(h * 0.55 + 3).toFixed(1)} l-7 2 Z" fill="#f1e9d6" stroke="#bfae8c" stroke-width="1"/>`;
+        notes.push('모서리에 턱 남음');
+      }
+    }
+  }
+
+  /* 각도 호 + 수치 */
+  const R = 32, aRad = a * Math.PI / 180;
+  const pts = [];
+  for (let i = 0; i <= 8; i++){
+    const phi = Math.PI - aRad * i / 8;
+    pts.push(`${(contactX + R * Math.cos(phi)).toFixed(1)},${(contactY - R * Math.sin(phi)).toFixed(1)}`);
+  }
+  const phiM = Math.PI - aRad / 2;
+  const labX = contactX + (R + 16) * Math.cos(phiM);
+  const labY = contactY - (R + 16) * Math.sin(phiM);
+  const guide = `<polyline points="${pts.join(' ')}" fill="none" stroke="#3d5a8a" stroke-width="1.5" opacity=".5"/>
+    <text x="${labX.toFixed(0)}" y="${(labY + 3.5).toFixed(0)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3d5a8a">${a}°</text>
+    <text x="${(x0 + 4)}" y="15" font-size="9.5" fill="#8b8578">적정 각도 35~55° · 두께 0.2~0.6mm</text>`;
+
+  const foot = notes.length
+    ? `<text x="${x0}" y="180" font-size="10.5" font-weight="700" fill="#a63a2e">${notes.join(' · ')}</text>`
+    : `<text x="${x0}" y="180" font-size="10.5" fill="#8b8578">${putty.applied ? '면 전체가 덮였습니다' : '슬라이더로 각도·두께를 맞추고 ① 밀어 넣기를 누르세요'}</text>`;
+
+  svg.innerHTML = `<defs>
+      <linearGradient id="ptGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f6f1e4"/><stop offset="1" stop-color="#ddd1b4"/>
+      </linearGradient>
+    </defs>${panel}${layer}${marks}${guide}${puttyBlade(contactX, contactY, a)}${foot}`;
+}
+
+function puttyLabels(){
+  const av = document.getElementById('pAngleVal'), tv = document.getElementById('pThickVal');
+  if (av) av.textContent = putty.angle + '°';
+  if (tv) tv.textContent = putty.thick.toFixed(2) + ' mm';
+}
+
+function puttyJudgeApply(a, t){
+  const good = [], bad = [];
+  let ok = true;
+  if (a >= 35 && a <= 55) good.push(`각도 ${a}° — 눕혀서 퍼티가 면 안쪽으로 밀려 들어갔습니다.`);
+  else if (a < 35){ ok = false; bad.push(`각도 ${a}° — 너무 눕혔습니다. 퍼티가 면에 눌리지 않고 표면에 얹혀 <span class="hl">뜸·기포</span>가 생깁니다. 굳은 뒤 연마하면 파여서 #220으로도 안 고쳐집니다.`); }
+  else if (a <= 60){ ok = false; bad.push(`각도 ${a}° — 조금 세운 편입니다. 밀어 넣을 때는 45°가 안전합니다.`); }
+  else { ok = false; bad.push(`각도 ${a}° — 거의 세워서 밀면 퍼티가 밀려나기만 하고 면에 남지 않습니다(<span class="hl">파임·자국</span>).`); }
+
+  if (t >= 0.2 && t <= 0.6) good.push(`두께 ${t.toFixed(2)}mm — 바닥이 안 보이는 정도로 알맞습니다.`);
+  else if (t < 0.2){ ok = false; bad.push(`두께 ${t.toFixed(2)}mm — 너무 얇아 바탕 목재가 비칩니다. 기준은 '바닥판 면이 보이지 않을 정도'입니다.`); }
+  else if (t <= 0.8){ ok = false; bad.push(`두께 ${t.toFixed(2)}mm — 조금 두껍습니다. 건조가 늦어 연마 시간이 늘어납니다.`); }
+  else { ok = false; bad.push(`두께 ${t.toFixed(2)}mm — 두껍게 한 번에 바르면 겉만 마르고 속이 젖어 6시간 안에 못 끝냅니다. 주걱 1회칠 규정에도 어긋납니다.`); }
+
+  const tail = ok ? '이제 <span class="hl">② 여분 긁어내기</span>로 넘어가세요.' : '슬라이더를 고쳐 <span class="hl">① 밀어 넣기</span>를 다시 눌러 보세요.';
+  return {ok, html: `<b>① 밀어 넣기 — ${ok ? '좋습니다' : '다시'}</b>` +
+    good.map(s => '· ' + s).join('<br>') + (good.length && bad.length ? '<br>' : '') +
+    bad.map(s => '· ' + s).join('<br>') +
+    `<div class="ptail" style="margin-top:6px">${tail}</div>`};
+}
+
+function puttyJudgeScrape(a){
+  if (!putty.applied) return null;
+  const ok = a >= 65;
+  const msg = ok
+    ? `헤라를 ${a}°로 세워 여분을 긁었습니다. 면과 모서리에 턱이 남지 않습니다.`
+    : (a >= 56
+      ? `각도 ${a}° — 턱이 조금 남습니다. 70~90°까지 세워 한 번 더 긁어 주세요.`
+      : `각도 ${a}° — 45°로 마무리하면 가장자리에 퍼티 턱이 남습니다. 상도 후 단차로 보여 감점입니다. 마지막 동작은 <span class="hl">헤라를 세워(70~90°)</span> 긁어내기입니다.`);
+  return {ok, html: `<b>② 여분 긁어내기 — ${ok ? '통과' : '다시'}</b>${msg}`};
+}
+
+function puttyJudgeAll(){
+  if (!putty.applied) return {ok: false, html: '<b>아직 판정할 것이 없습니다</b>① 밀어 넣기부터 눌러 퍼티를 발라 보세요.'};
+  const aOk = !!(putty.applyRes && putty.applyRes.ok);
+  const sOk = !!(putty.scrapeRes && putty.scrapeRes.ok);
+  if (aOk && sOk) return {ok: true, html: `<b>합격 감각입니다</b>밀어 넣기 각도 ${putty.applyAngle}° · 두께 ${putty.applyThick.toFixed(2)}mm · 여분 긁기 ${putty.scrapeAngle}° — 이 세 가지가 퍼티 점수의 거의 전부입니다.<div style="margin-top:5px">시험장에서도 같은 순서로: 밀어 넣기(45°) → 여분 긁기(세워서) → 건조 → 중간채점 → #220 연마.</div>`};
+  const need = [];
+  if (!putty.applyRes) need.push('① 밀어 넣기 판정');
+  else if (!aOk) need.push('밀어 넣기 조건(각도 35~55°, 두께 0.2~0.6mm)');
+  if (!putty.scrapeRes) need.push('② 여분 긁어내기 판정');
+  else if (!sOk) need.push('세워서 여분 긁기(70~90°)');
+  return {ok: false, html: `<b>아직 통과가 아닙니다</b>고칠 것: ${need.join(' · ')}`};
+}
+
+function puttyFbRender(){
+  const box = document.getElementById('pFb'); if (!box) return;
+  let out = '';
+  if (putty.applyRes){
+    let h = putty.applyRes.html;
+    if (putty.scrapeRes) h = h.replace(/<div class="ptail"[\s\S]*?<\/div>/, '');
+    out += `<div class="fb ${putty.applyRes.ok ? 'ok' : 'no'}" style="margin:10px 0 0">${h}</div>`;
+  }
+  if (putty.scrapeRes) out += `<div class="fb ${putty.scrapeRes.ok ? 'ok' : 'no'}" style="margin:8px 0 0">${putty.scrapeRes.html}</div>`;
+  if (putty.summary) out += `<div class="fb ${putty.summary.ok ? 'ok' : 'no'}" style="margin:8px 0 0">${putty.summary.html}</div>`;
+  box.innerHTML = out;
+}
+
+let puttyRaf = null;
+function puttyPush(){
+  if (puttyRaf) cancelAnimationFrame(puttyRaf);
+  putty.covered = 0; putty.applied = false; putty.scraped = false;
+  putty.applyRes = null; putty.scrapeRes = null; putty.summary = null;
+  putty.applyAngle = putty.angle; putty.applyThick = putty.thick;
+  puttyFbRender();
+  const t0 = performance.now(), dur = 560;
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur);
+    putty.covered = k;
+    puttyRender();
+    if (k < 1){ puttyRaf = requestAnimationFrame(step); return; }
+    puttyRaf = null;
+    putty.covered = 1; putty.applied = true;
+    putty.applyRes = puttyJudgeApply(putty.applyAngle, putty.applyThick);
+    puttyRender(); puttyFbRender();
+  };
+  puttyRaf = requestAnimationFrame(step);
+}
+function puttyReset(){
+  if (puttyRaf) cancelAnimationFrame(puttyRaf);
+  puttyRaf = null;
+  putty.angle = 45; putty.thick = 0.4; putty.covered = 0;
+  putty.applied = false; putty.scraped = false;
+  putty.applyRes = null; putty.scrapeRes = null; putty.summary = null;
+  const a = document.getElementById('pAngle'), t = document.getElementById('pThick');
+  if (a) a.value = 45;
+  if (t) t.value = 4;
+  puttyLabels(); puttyRender(); puttyFbRender();
+}
+(function bindPutty(){
+  const a = document.getElementById('pAngle'), t = document.getElementById('pThick');
+  if (!a || !t) return;
+  const changed = () => {
+    putty.angle = +a.value;
+    putty.thick = (+t.value) / 10;
+    putty.summary = null;
+    puttyLabels(); puttyRender(); puttyFbRender();
+  };
+  a.addEventListener('input', changed);
+  t.addEventListener('input', changed);
+  document.getElementById('pPush').addEventListener('click', puttyPush);
+  document.getElementById('pScrape').addEventListener('click', () => {
+    if (!putty.applied){
+      putty.summary = null;
+      puttyFbRender();
+      document.getElementById('pFb').innerHTML = `<div class="fb no" style="margin:10px 0 0"><b>먼저 ① 밀어 넣기</b>퍼티를 바르지 않으면 긁어낼 여분도 없습니다. <span class="hl">① 밀어 넣기</span>를 먼저 누르세요.</div>`;
+      return;
+    }
+    putty.scraped = true;
+    putty.scrapeAngle = putty.angle;
+    putty.summary = null;
+    putty.scrapeRes = puttyJudgeScrape(putty.scrapeAngle);
+    puttyRender(); puttyFbRender();
+  });
+  document.getElementById('pJudge').addEventListener('click', () => {
+    putty.summary = puttyJudgeAll();
+    puttyFbRender();
+    const b = document.getElementById('pFb');
+    if (b) b.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  });
+  document.getElementById('pReset').addEventListener('click', () => { puttyReset(); toast('퍼티 연습을 처음으로 돌렸습니다'); });
+})();
+
+/* ---------- 문자·도형 채색 ---------- */
+const PAINT_STEPS = [
+  {short:'① 윤곽', t:'윤곽 따기',
+   d:'도료가 한 번 번지면 되돌릴 수 없습니다. 붓을 대기 전에 어디까지 칠할지 정합니다.',
+   ok:'윤곽을 먼저 따 두면 그 선 안쪽만 채우면 됩니다. 경계를 넘을 일이 없어집니다.',
+   o:[
+     {t:'세필(가는 붓)에 도료를 조금 묻혀, 안쪽 경계선을 따라 윤곽부터 딴다', ok:1},
+     {t:'넓은 붓에 도료를 푹 묻혀 가운데부터 크게 칠한다', flaw:'bleed',
+      why:'가운데부터 크게 칠하면 경계를 넘은 도료를 되돌릴 방법이 없습니다. 젖은 상태에서 닦으면 번지고, 마르면 덧칠(재작업)이라 감점입니다.'},
+     {t:'연필 보조선 밖으로 삐져나가게 칠하고 마지막에 지운다', flaw:'bleed',
+      why:'삐져나온 도료는 물이나 신나로 닦으면 그 아래 도막까지 벗겨집니다. 연필선은 도료가 덮어 지워지는 게 정상입니다.'}
+   ]},
+  {short:'② 안쪽 채우기', t:'안쪽 채우기',
+   d:'딴 윤곽 안쪽만 채웁니다. 붓은 한 방향으로, 경계를 넘지 않게.',
+   ok:'한 방향으로 채우면 붓자국이 남지 않고 두께도 고르게 나옵니다.',
+   o:[
+     {t:'윤곽 안쪽을 붓을 한 방향으로 나누어 채운다', ok:1},
+     {t:'경계를 넘나들며 왕복으로 빠르게 칠한다', flaw:'streak',
+      why:'왕복으로 문지르면 경계에서 도료가 번지고, 마르면서 붓자국이 그대로 굳습니다. 한 방향으로 겹치게 칠하세요.'},
+     {t:'물(수성)이나 신나(에나멜)를 많이 섞어 묽게 칠한다', flaw:'thin',
+      why:'묽게 하면 바탕이 비치고 흘러내려 5×10mm 흘림 감점이 됩니다. 희석은 붓끝이 겨우 따라올 정도로만.'}
+   ]},
+  {short:'③ 얇게 2회', t:'얇게 2회',
+   d:'한 번에 두껍게 채우지 않고, 얇게 나누어 두 번 올립니다.',
+   ok:'얇게 두 번이면 붓자국 없이 고르게 덮입니다. 시험지에 적힌 도장 횟수는 그대로 지키세요(횟수 초과·미만은 실격 사유).',
+   o:[
+     {t:'1차가 마른 뒤 같은 색으로 얇게 2차를 칠한다', ok:1},
+     {t:'한 번에 두껍게 칠해 2회를 채운다', flaw:'drip',
+      why:'두껍게 칠하면 아래로 흐르고 붓자국이 남습니다. 겉만 마르고 속이 젖어 흠이 생기고, 요구 도장 횟수를 두껍게 한 번으로 대신할 수는 없습니다.'},
+     {t:'1차가 젖은 채로 바로 2차를 칠한다', flaw:'streak',
+      why:'젖은 도막을 다시 문지르면 1차가 들떠 벗겨지고 자국이 그대로 굳습니다. 손등으로 만져 마른 것을 확인한 뒤 2차.'}
+   ]}
+];
+const paint = {kind:'char', step:0, miss:0, flaw:null, order:[], picked:[]};
+
+function paintArtSvg(kind, stage, flaw){
+  const LINE = '#141412';
+  const wrap = (attrs) => kind === 'char'
+    ? `<text x="160" y="160" text-anchor="middle" font-size="112" font-weight="800" letter-spacing="-3" font-family="-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif" ${attrs}>서울</text>`
+    : `<path d="M44 38H276V198H44Z M160 74A46 46 0 1 0 160 166A46 46 0 1 0 160 74Z" fill-rule="evenodd" ${attrs}/>`;
+  const eff = flaw ? 2 : stage;
+  const fillCol = eff >= 3 ? '#0c0c0b' : '#2b2723';
+
+  const box = kind === 'char'
+    ? `<rect x="42" y="26" width="236" height="180" fill="none" stroke="#9db7dc" stroke-width="1.2" stroke-dasharray="4 4" rx="2"/>
+       <text x="46" y="21" font-size="9" fill="#7f9bc4">135 × 100mm</text>`
+    : '';
+
+  let art = '';
+  if (eff === 0) art = wrap('fill="none" stroke="#b6ae9d" stroke-width="1.5"');
+  else if (eff === 1) art = wrap(`fill="none" stroke="${LINE}" stroke-width="3"`);
+  else art = wrap(`fill="${fillCol}" stroke="${LINE}" stroke-width="1.4"` + (flaw === 'thin' ? ' fill-opacity=".38"' : ''));
+  if (flaw === 'bleed') art = `<g filter="url(#pBleed)">${art}</g>`;
+
+  const guide = eff > 0
+    ? `<g opacity="${eff >= 2 ? .42 : .6}">${wrap('fill="none" stroke="#b3aa98" stroke-width="1.1" stroke-dasharray="5 4"')}</g>`
+    : '';
+
+  const drips = `<g opacity=".85" fill="#151412">
+      <path d="M96 156q5 18 0 24q-5-6 0-24Z"/><path d="M196 150q6 22 0 30q-6-8 0-30Z"/><path d="M246 158q4 14 0 19q-4-5 0-19Z"/></g>`;
+  const blobs = `<g filter="url(#pBleed)" fill="#1d1a16" opacity=".62">
+      <ellipse cx="34" cy="140" rx="20" ry="12" transform="rotate(20 34 140)"/>
+      <ellipse cx="290" cy="74" rx="15" ry="11" transform="rotate(-14 290 74)"/>
+      <ellipse cx="186" cy="212" rx="19" ry="9"/>
+      <ellipse cx="84" cy="40" rx="13" ry="8"/>
+    </g>`;
+  const streaks = `<g>
+      <rect x="56" y="96" width="208" height="6" fill="#ffffff" opacity=".5" transform="rotate(-6 160 120)"/>
+      <rect x="56" y="124" width="208" height="6" fill="#ffffff" opacity=".44" transform="rotate(-6 160 120)"/>
+      <rect x="56" y="146" width="208" height="5" fill="#ffffff" opacity=".38" transform="rotate(-6 160 120)"/>
+      <rect x="56" y="110" width="208" height="4" fill="#000000" opacity=".2" transform="rotate(-6 160 120)"/>
+    </g>`;
+  const note = (txt) => `<text x="160" y="231" text-anchor="middle" font-size="10.5" font-weight="700" fill="#a63a2e">${txt}</text>`;
+
+  let front = '';
+  if (flaw === 'bleed') front = blobs + drips + note('경계를 넘어 번짐 · 마르면 되돌릴 수 없음');
+  else if (flaw === 'streak') front = `<g clip-path="url(#pClip)">${streaks}</g>` + note('붓자국 · 경계 번짐');
+  else if (flaw === 'thin') front = note('묽어서 바탕이 비침 · 흘러내림');
+  else if (flaw === 'drip') front = drips + `<g clip-path="url(#pClip)">${streaks}</g>` + note('두껍게 한 번 · 흐름과 붓자국');
+
+  return `<defs>
+      <filter id="pBleed" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3.2"/></filter>
+      <clipPath id="pClip">${wrap('')}</clipPath>
+    </defs>${box}${guide}${art}${front}`;
+}
+
+function paintRender(){
+  const svg = document.getElementById('paintSvg');
+  const box = document.getElementById('paintSteps');
+  const done = paint.step >= PAINT_STEPS.length;
+  const n1 = document.getElementById('paintStepNum');
+  if (n1) n1.textContent = Math.min(paint.step + 1, PAINT_STEPS.length);
+  const nm = document.getElementById('paintMiss');
+  if (nm) nm.textContent = paint.miss;
+  if (box) box.innerHTML = PAINT_STEPS.map((s, i) =>
+    `<div class="${i < paint.step ? 'done' : i === paint.step ? 'on' : ''}"><b></b>${s.short}</div>`).join('');
+  if (svg) svg.innerHTML = paintArtSvg(paint.kind, paint.step, paint.flaw);
+  const cap = document.getElementById('paintCap');
+  if (cap) cap.textContent = paint.kind === 'char'
+    ? '지정 문자 · 135×100mm 박스 안에 최대한 크게 (굵은 안상수체)'
+    : '지정 도형 · 트레이싱지 보조재 없이 제도한 선 위를 칠함';
+
+  const phase = document.getElementById('paintPhase');
+  const title = document.getElementById('paintTitle');
+  const desc = document.getElementById('paintDesc');
+  const ch = document.getElementById('paintChoices');
+  const fb = document.getElementById('paintFb');
+  if (fb) fb.innerHTML = '';
+
+  if (done){
+    if (phase){ phase.textContent = '완료'; phase.className = 'phase t6'; }
+    if (title) title.textContent = (paint.kind === 'char' ? '문자' : '도형') + ' 채색 순서 완주';
+    if (desc) desc.textContent = '윤곽 → 안쪽 → 얇게 2회. 틀린 ' + paint.miss + '회.';
+    if (ch) ch.innerHTML = '';
+    if (fb) fb.innerHTML = `<div class="donecard" style="margin-top:2px">
+        <div class="big">${paint.miss === 0 ? '100' : Math.max(50, 100 - paint.miss * 15)}<span style="font-size:16px">점</span></div>
+        <h3>${paint.miss === 0 ? '한 번에 맞혔습니다' : '틀린 ' + paint.miss + '회'}</h3>
+        <p>시험장에서는 붓을 대기 전에 ① 윤곽 ② 안쪽 ③ 2차를 확인하세요. 도료는 붓끝 1/3만, 희석은 최소로.</p>
+        <button class="mini" id="paintAgain2" style="font-size:13px;padding:10px 14px">↺ 다시 하기</button>
+      </div>`;
+    const ag = document.getElementById('paintAgain2');
+    if (ag) ag.addEventListener('click', () => paintReset());
+    return;
+  }
+
+  const Q = PAINT_STEPS[paint.step];
+  if (phase){ phase.textContent = (paint.step + 1) + '단계'; phase.className = 'phase t3'; }
+  if (title) title.textContent = Q.t;
+  if (desc) desc.textContent = Q.d;
+  if (!ch) return;
+  ch.innerHTML = '';
+  if (!paint.order || paint.order.length !== Q.o.length){
+    paint.order = quizShuffle(Q.o.map((_, i) => i));
+    paint.picked = [];
+  }
+  paint.order.forEach(idx => {
+    const o = Q.o[idx];
+    const b = document.createElement('button');
+    b.className = 'choice';
+    b.type = 'button';
+    b.textContent = o.t;
+    if (paint.picked.indexOf(idx) >= 0){ b.classList.add('bad'); b.disabled = true; }
+    b.addEventListener('click', () => paintAnswer(idx, b));
+    ch.appendChild(b);
+  });
+}
+
+function paintAnswer(idx, btn){
+  const Q = PAINT_STEPS[paint.step];
+  if (!Q) return;
+  const o = Q.o[idx];
+  if (o.ok){
+    const was = paint.flaw;
+    paint.step += 1;
+    paint.flaw = null;
+    paint.order = [];
+    paint.picked = [];
+    paintRender();
+    const fb = document.getElementById('paintFb');
+    if (fb && paint.step < PAINT_STEPS.length)
+      fb.innerHTML = `<div class="fb ok"><b>정답입니다${was ? ' · 이제 그림이 제대로 됩니다' : ''}</b>${Q.ok}</div>`;
+  } else {
+    paint.miss += 1;
+    paint.picked.push(idx);
+    paint.flaw = o.flaw || 'streak';
+    btn.classList.add('bad');
+    btn.disabled = true;
+    paintRender();
+    const fb = document.getElementById('paintFb');
+    if (fb) fb.innerHTML = `<div class="fb no"><span class="tag">감점</span>${o.why}<div style="margin-top:6px">→ 위 그림처럼 되면 되돌릴 수 없습니다. 다시 고르세요.</div></div>`;
+  }
+}
+
+function paintReset(){
+  paint.step = 0; paint.miss = 0; paint.flaw = null; paint.order = []; paint.picked = [];
+  paintRender();
+  toast('채색 연습을 처음으로 돌렸습니다');
+}
+(function bindPaint(){
+  const kindBtn = document.getElementById('paintKind');
+  if (kindBtn) kindBtn.addEventListener('click', () => {
+    paint.kind = paint.kind === 'char' ? 'shape' : 'char';
+    paint.step = 0; paint.miss = 0; paint.flaw = null; paint.order = []; paint.picked = [];
+    kindBtn.textContent = paint.kind === 'char' ? '🔤 도형으로' : '🔠 문자로';
+    paintRender();
+  });
+  const rb = document.getElementById('paintReset');
+  if (rb) rb.addEventListener('click', paintReset);
+})();
+
+/* ---------- 연습 탭 전환 · 체크리스트 ---------- */
+function prMode(m){
+  document.querySelectorAll('#prSw button').forEach(b => b.classList.toggle('on', b.dataset.pr === m));
+  const pu = document.getElementById('prPutty'), pa = document.getElementById('prPaint');
+  if (pu) pu.hidden = m !== 'putty';
+  if (pa) pa.hidden = m !== 'paint';
+  if (m === 'paint') paintRender(); else puttyRender();
+}
+document.querySelectorAll('#prSw button').forEach(b => {
+  b.addEventListener('click', () => prMode(b.dataset.pr));
+});
+document.querySelectorAll('.pracjump button').forEach(b => {
+  b.addEventListener('click', () => {
+    const t = document.querySelector('nav.tabs button[data-tab="practice"]');
+    if (t) t.click();
+    prMode(b.dataset.jump === 'paint' ? 'paint' : 'putty');
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  });
+});
+document.querySelectorAll('#puttyCheck li, #paintCheck li').forEach(li => {
+  li.addEventListener('click', () => li.classList.toggle('on'));
+});
+
+/* ---------- 시작 ---------- */
+const jsWarn = document.getElementById('jsWarn');
+if (jsWarn) jsWarn.style.display = 'none';
+
+renderAll();
+
+simLoad();
+boardInto(document.getElementById('board'), 'q');
+boardInto(document.getElementById('boardT'), 't');
+simRenderSheet();
+simRenderBoard();
+simRenderStep();
+touchLoad();
+buildTray();
+setMode(localStorage.getItem(MODE_STORE) === 'quiz' ? 'quiz' : 'touch', true);
+renderTouch();
+
+puttyLabels();
+puttyRender();
+paintRender();
+
+quizRender();
+</script>
+</body>
+</html>
